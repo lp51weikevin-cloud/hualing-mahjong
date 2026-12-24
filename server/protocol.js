@@ -126,6 +126,7 @@ function createHandler(hub) {
     if (msg.t === 'discard') { room.discard(seat, msg.tile | 0); return; }
     if (msg.t === 'claim') { room.claim(seat, msg.action || { type: 'pass' }); return; }
     if (msg.t === 'kong') { room.kong(seat, msg.action); return; }
+    if (msg.t === 'ting') { room.setTing(seat, msg.tile); return; }
     if (msg.t === 'tsumo') { room.tsumo(seat); return; }
     if (msg.t === 'peek') { room.peek(seat, msg.target | 0); return; }
     if (msg.t === 'throw') { room.throwTile(seat, msg.target | 0, msg.tile | 0); return; }

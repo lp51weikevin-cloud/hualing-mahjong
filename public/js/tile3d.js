@@ -9,8 +9,7 @@ window.GameTiles3D = (function () {
 
   const M = {
     ivory: new T.MeshStandardMaterial({ color: '#fbf4e2', roughness: 0.5, metalness: 0, emissive: '#000000', emissiveIntensity: 0 }),
-    tileBack: new T.MeshStandardMaterial({ color: '#d98a1f', roughness: 0.42, metalness: 0 }),
-    tileYellowSide: new T.MeshStandardMaterial({ color: '#e09a2b', roughness: 0.42, metalness: 0 }),
+    tileBack: new T.MeshStandardMaterial({ color: '#0f7a4b', roughness: 0.38, metalness: 0 }),
   };
 
   const faceCache = {};
@@ -31,10 +30,10 @@ window.GameTiles3D = (function () {
     if (back) {
       const petal = [0, 45, 90, 135, 180, 225, 270, 315].map((r) => '<ellipse cx="30" cy="33" rx="3.2" ry="8" transform="rotate(' + r + ' 30 42)"/>').join('');
       svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 84" width="360" height="504">' +
-        '<defs><linearGradient id="yb" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#f6bb48"/><stop offset="1" stop-color="#d9861c"/></linearGradient></defs>' +
+        '<defs><linearGradient id="yb" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#1c9a63"/><stop offset="1" stop-color="#0b6a40"/></linearGradient></defs>' +
         '<rect width="60" height="84" rx="6" fill="url(#yb)"/>' +
-        '<rect x="5" y="5" width="50" height="74" rx="4" fill="none" stroke="#ffe3a0" stroke-width="1.5" opacity="0.8"/>' +
-        '<g fill="none" stroke="#ffe9b4" stroke-width="1.3" opacity="0.85">' + petal + '<circle cx="30" cy="42" r="19"/></g></svg>';
+        '<rect x="5" y="5" width="50" height="74" rx="4" fill="none" stroke="#bfeccb" stroke-width="1.5" opacity="0.7"/>' +
+        '<g fill="none" stroke="#d3f5da" stroke-width="1.3" opacity="0.75">' + petal + '<circle cx="30" cy="42" r="19"/></g></svg>';
     } else {
       svg = MahjongTiles.tileSVG(t)
         .replace('<svg ', '<svg width="360" height="504" ')
@@ -46,7 +45,7 @@ window.GameTiles3D = (function () {
       const img = new Image();
       img.onload = () => {
         const cx = c.getContext('2d');
-        cx.fillStyle = back ? '#d98a1f' : '#fbf4e2';
+        cx.fillStyle = back ? '#0f7a4b' : '#fbf4e2';
         cx.fillRect(0, 0, 360, 504);
         cx.imageSmoothingQuality = 'high';
         cx.drawImage(img, 0, 0, 360, 504);
@@ -94,26 +93,20 @@ window.GameTiles3D = (function () {
   function createTile(t, opt) {
     opt = opt || {};
     const g = new T.Group();
-    const backYellow = !!opt.yellowSides;
-    const body = new T.Mesh(tileBodyGeo, backYellow ? M.tileYellowSide : M.ivory);
+    const body = new T.Mesh(tileBodyGeo, M.ivory);
     body.castShadow = true; body.receiveShadow = true; g.add(body);
-    if (!backYellow) {
+    if (!opt.hidden) {
       const f = new T.Mesh(faceGeo, opt.crisp ? getCrispMat(t) : getFaceMat(t));
       f.position.z = TD / 2 + 0.002;
       g.add(f);
-      const gb = new T.Mesh(backGeo, M.tileBack);
-      gb.position.z = -TD * 0.302;
-      g.add(gb);
     }
+    const gb = new T.Mesh(backGeo, M.tileBack);
+    gb.position.z = -TD * 0.302;
+    g.add(gb);
     const b = new T.Mesh(faceGeo, backMat);
-    b.position.z = -TD / 2 - 0.002;
+    b.position.z = -TD / 2 - 0.004;
     b.rotation.y = Math.PI;
     g.add(b);
-    if (backYellow) {
-      const fBack = new T.Mesh(faceGeo, backMat);
-      fBack.position.z = TD / 2 + 0.002;
-      g.add(fBack);
-    }
     g.userData.tile = t;
     return g;
   }

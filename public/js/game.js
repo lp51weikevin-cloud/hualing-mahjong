@@ -231,7 +231,7 @@ window.GameApp = (function () {
   function layFlat(tileId, yaw, scale) {
     const g = new T.Group();
     const id = tileId < 0 ? 0 : tileId;
-    const d = GameTiles3D.createTile(id, tileId < 0 ? { yellowSides: true } : {});
+    const d = GameTiles3D.createTile(id, { hidden: tileId < 0 });
     d.rotation.x = tileId < 0 ? Math.PI / 2 : -Math.PI / 2;
     d.scale.setScalar(scale);
     g.add(d);
@@ -284,7 +284,7 @@ window.GameApp = (function () {
       }
       if (val) val.textContent = v + '%';
       const badge = document.getElementById('rageBadge' + vis);
-      if (badge) badge.classList.toggle('hot', v >= 75);
+      if (badge) { badge.classList.toggle('hot', v >= 75); badge.classList.toggle('ting', !!p.ting); }
       const seated = oppChars[absOf(vis)];
       if (seated) seated.obj.userData.anger = v;
       if (badge) {
@@ -364,6 +364,34 @@ window.GameApp = (function () {
     for (let i = tweens.length - 1; i >= 0; i--) if (stepTween(tweens[i], now)) tweens.splice(i, 1);
   }
 
+  // Where the claimed tile was lying: its river spot, or in front of the player who threw it.
+  function claimedFrom(m, last) {
+    if (m.from == null || m.concealed) return { from: null, tile: -9 };
+    const gone = view.players[m.from].discards.filter((d) => d.claimed);
+    const tile = gone.length ? gone[gone.length - 1].tile : m.tiles[0];
+    if (last && last.tile === tile) return { from: last, tile };
+    const [x, z] = seatPos(SEATF[visOf(m.from)], 0, 0.85);
+    return { from: { x, z }, tile };
+  }
+
+  // Gold ripple where a claimed set lands.
+  const glows = [];
+  function glow(pos, t0) {
+    if (glows.some((g) => Math.abs(g.t0 - t0) < 5)) return;
+    const m = new T.Mesh(new T.RingGeometry(0.2, 0.27, 40), new T.MeshBasicMaterial({ color: '#ffd35a', transparent: true, opacity: 0, depthTest: false, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(pos.x, tableTopY + 0.02, pos.z); m.renderOrder = 21;
+    fxGroup.add(m); glows.push({ m, t0 });
+  }
+  function stepGlows() {
+    const now = performance.now();
+    for (let i = glows.length - 1; i >= 0; i--) {
+      const g = glows[i], p = (now - g.t0) / 600;
+      if (p < 0) continue;
+      g.m.scale.setScalar(1 + p * 2.6); g.m.material.opacity = Math.max(0, 0.95 * (1 - p));
+      if (p >= 1) { fxGroup.remove(g.m); g.m.geometry.dispose(); g.m.material.dispose(); glows.splice(i, 1); }
+    }
+  }
+
   // Gold pointer over the newest discard.
   let latestMark = null;
   function markLatest(x, z, S) {
@@ -407,6 +435,7 @@ window.GameApp = (function () {
       const isDrawn = drawn != null && i === all.length - 1;
       const x = cx - total / 2 + step * (i + 0.5) + (isDrawn ? gap : 0);
       const match = !!(claimCtx && claimCtx.handTiles.has(t));
+      const ready = !match && !awaitingDrawReveal && !!(view.ting && !view.ting.on && view.ting.options.some((o) => o.discard === t));
       const y = y0 + (i === selectedIdx ? hPx * 0.2 * u : (match ? hPx * 0.1 * u : 0));
       const h = GameTiles3D.createTile(t, { crisp: true });
       h.scale.setScalar(sc);
@@ -427,8 +456,8 @@ window.GameApp = (function () {
           if (Math.abs(old[k].x - x) > step * 0.05 || Math.abs(old[k].y - y) > step * 0.02) tween(h, { x: old[k].x, y: old[k].y, z: zf }, h.position.clone(), now, 200, 0);
         }
       }
-      if (match) {
-        const ol = new T.Mesh(new T.PlaneGeometry(TW * 1.1, TH * 1.08), new T.MeshBasicMaterial({ color: '#ff9d00', toneMapped: false }));
+      if (match || ready) {
+        const ol = new T.Mesh(new T.PlaneGeometry(TW * 1.1, TH * 1.08), new T.MeshBasicMaterial({ color: match ? '#ff9d00' : '#19c37d', toneMapped: false }));
         ol.position.z = TD * 0.5 - 0.03;
         h.add(ol);
       }
@@ -467,23 +496,18 @@ window.GameApp = (function () {
     const fx = claimCtx ? { rings: [], handOutlines: [] } : null;
     const TW = GameTiles3D.TW, TH = GameTiles3D.TH, TD = GameTiles3D.TD;
 
-    const WS = 0.54;
-    const gap = (TW + 0.012) * WS;
-    const W_IN = 1.12 + (1 - WS) * TD / 2 + 0.05;
-    const W_OUT = W_IN + (TD + 0.01) * WS;
-    const remRatio = Math.max(0.25, Math.min(1, view.wallRemaining / 64));
-    const stacks = Math.max(3, Math.round(10 * remRatio));
-    for (let i = 0; i < stacks; i++) {
-      const o = (i - (stacks - 1) / 2) * gap;
-      for (const wc of [W_IN, W_OUT]) {
-        const b = GameTiles3D.createTile(0, { yellowSides: true }); b.scale.setScalar(WS); b.position.set(o, tableTopY + TH * WS / 2, -wc); b.rotation.y = Math.PI; dynamicTilesGroup.add(b);
-        const l = GameTiles3D.createTile(0, { yellowSides: true }); l.scale.setScalar(WS); l.position.set(-wc, tableTopY + TH * WS / 2, o); l.rotation.y = -Math.PI / 2; dynamicTilesGroup.add(l);
-        const r = GameTiles3D.createTile(0, { yellowSides: true }); r.scale.setScalar(WS); r.position.set(wc, tableTopY + TH * WS / 2, o); r.rotation.y = Math.PI / 2; dynamicTilesGroup.add(r);
-        if (spectator) {
-          const n = GameTiles3D.createTile(0, { yellowSides: true }); n.scale.setScalar(WS); n.position.set(o, tableTopY + TH * WS / 2, wc); n.rotation.y = 0; dynamicTilesGroup.add(n);
-        }
+    // Wall: tiles lie face down in two layers, jade side up.
+    const WS = 0.54, gap = (TW + 0.012) * WS, WALL = 1.29;
+    const stacks = Math.max(3, Math.round(10 * Math.max(0.25, Math.min(1, view.wallRemaining / 64))));
+    (spectator ? [0, 1, 2, 3] : [1, 2, 3]).forEach((vis) => {
+      const sf = SEATF[vis];
+      for (let i = 0; i < stacks; i++) for (let layer = 0; layer < 2; layer++) {
+        const [x, z] = seatPos(sf, (i - (stacks - 1) / 2) * gap, WALL);
+        const d = layFlat(-1, sf.yaw, WS);
+        d.position.set(x, tableTopY + TD * WS * (layer + 0.5) + 0.002, z);
+        dynamicTilesGroup.add(d);
       }
-    }
+    });
 
     const faceDownSeats = spectator ? [0, 1, 2, 3] : [absOf(2)];
     faceDownSeats.forEach((abs) => {
@@ -493,16 +517,16 @@ window.GameApp = (function () {
       for (let i = 0; i < opp2N; i++) {
         const along = (i - (opp2N - 1) / 2) * g;
         const [x, z] = seatPos(sf, along, out);
-        const h = GameTiles3D.createTile(0, { yellowSides: true });
+        const h = GameTiles3D.createTile(0, { hidden: true });
         h.scale.setScalar(s);
-        h.rotation.y = Math.atan2(-sf.o[0], -sf.o[1]);
+        h.rotation.y = Math.atan2(sf.o[0], sf.o[1]);
         h.position.set(x, tableTopY + TH * s / 2, z);
         dynamicTilesGroup.add(h);
       }
     });
 
     const prev = animState;
-    const next = { discards: view.players.map((p) => p.discards.length), melds: view.players.map((p) => p.melds.length), hand: prev.hand, drawn: prev.drawn, fly: prev.fly };
+    const next = { discards: view.players.map((p) => p.discards.length), melds: view.players.map((p) => p.melds.length), kinds: view.players.map((p) => p.melds.map((m) => m.type)), hand: prev.hand, drawn: prev.drawn, fly: prev.fly, meldFx: prev.meldFx, lastPos: null };
     const fresh = !prev.discards || next.discards.some((n, i) => n < prev.discards[i]);
     const RIV_S = 0.72, RIV_OUT = 1.1, SIDE_S = 0.72, SIDE_OUT = 1.12;
     let lastEv = null;
@@ -528,6 +552,7 @@ window.GameApp = (function () {
           const [sx, sz] = seatPos(sf, 0, vis === 0 ? 2.1 : 1.62);
           tween(d, { x: sx, y: tableTopY + 0.5, z: sz }, d.position.clone(), next.fly.t0, 300, 0.3, true);
           markLatest(x, z, S);
+          next.lastPos = { x, z, tile: dObj.tile };
         }
         if (fx && claimCtx.from === abs && i === visibleDiscards.length - 1) {
           d.position.y += 0.045;
@@ -567,12 +592,21 @@ window.GameApp = (function () {
       const out = vis === 0 ? 1.26 : 1.5;
       let along = vis === 0 ? -0.74 : -0.95;
       melds.forEach((m, mi) => {
+        const isNew = !fresh && prev.melds && (mi >= prev.melds[abs] || (prev.kinds && prev.kinds[abs][mi] !== m.type));
+        if (isNew) next.meldFx = { key: abs + ':' + mi + ':' + m.type, t0: performance.now(), ...claimedFrom(m, prev.lastPos) };
+        const mfx = next.meldFx && next.meldFx.key === abs + ':' + mi + ':' + m.type ? next.meldFx : null;
+        const ci = mfx && mfx.from && !m.concealed ? m.tiles.indexOf(mfx.tile) : -1;
         m.tiles.forEach((t, ti) => {
           const [x, z] = seatPos(sf, along, out);
           const d = layFlat(t, sf.yaw, s);
           d.position.set(x, tableTopY + TD * s / 2, z);
           dynamicTilesGroup.add(d);
-          if (!fresh && prev.melds && mi >= prev.melds[abs]) tween(d, { x: x * 0.45, y: tableTopY + 0.42, z: z * 0.45 }, d.position.clone(), performance.now() + ti * 45, 320, 0.12, true);
+          if (mfx) {
+            const [hx, hz] = seatPos(sf, along * 0.6, vis === 0 ? 2.0 : 1.75);
+            const src = ti === ci ? { x: mfx.from.x, y: tableTopY + 0.12, z: mfx.from.z } : { x: hx, y: tableTopY + 0.45, z: hz };
+            tween(d, src, d.position.clone(), mfx.t0 + (ti === ci ? 140 : ti * 50), ti === ci ? 420 : 300, ti === ci ? 0.55 : 0.15, ti !== ci);
+            if (ti === 1) glow(d.position, mfx.t0 + 520);
+          }
           along += TW * s + 0.005;
         });
         along += 0.035;
@@ -622,6 +656,24 @@ window.GameApp = (function () {
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(MahjongTiles.tileSVG(t));
   }
 
+  // The ready-hand discard to offer: the selected tile if it works, otherwise the one with most tiles left.
+  function tingPick(canDiscard) {
+    const opts = canDiscard && view.ting && !view.ting.on ? view.ting.options : null;
+    if (!opts) return null;
+    if (selectedIdx < 0) return opts[0];
+    const { base, drawn } = visibleHand();
+    const tile = (drawn != null ? base.concat([drawn]) : base)[selectedIdx];
+    return opts.find((o) => o.discard === tile) || null;
+  }
+  function waitPanel(waits, title) {
+    const el = document.createElement('div');
+    el.className = 'waits';
+    const total = waits.reduce((n, w) => n + w.left, 0);
+    el.innerHTML = '<div class="wt">' + title + '（剩 ' + total + ' 張）</div><div class="wr">' + waits.map((w) =>
+      '<span class="w' + (w.left ? '' : ' none') + '"><img alt="' + E.tileName(w.t) + '" src="' + tileFaceDataUrl(w.t) + '"><i>' + w.left + '</i></span>').join('') + '</div>';
+    return el;
+  }
+
   function refreshUi() {
     if (!view) return;
     if (spectator) {
@@ -632,11 +684,12 @@ window.GameApp = (function () {
       if (view.phase === 'over') elStatus.textContent = view.result && view.result.type === 'win' ? '胡牌結算！' : '流局！';
       else if (view.phase === 'claim' || view.phase === 'rob') elStatus.textContent = '等待叫牌…';
       else elStatus.textContent = (turnP ? (turnP.nickname || turnP.charName) : '') + '出牌中…';
-      if (view.phase === 'over') showEndModal();
+      if (view.phase === 'over') showEndSoon();
       else elEndModal.style.display = 'none';
       return;
     }
-    const isMyDiscard = view.phase === 'discard' && view.turn === mySeat;
+    const auto = !!(view.ting && view.ting.on);
+    const isMyDiscard = view.phase === 'discard' && view.turn === mySeat && !auto;
     const needDraw = isMyDiscard && awaitingDrawReveal;
     const canDiscard = isMyDiscard && !awaitingDrawReveal;
     elBtnDraw.classList.toggle('glow', needDraw);
@@ -650,17 +703,22 @@ window.GameApp = (function () {
     if (view.phase === 'over') elStatus.textContent = view.result && view.result.type === 'win' ? '胡牌結算！' : '流局！';
     else if (view.claim) elStatus.textContent = view.players[view.claim.from].charName + '打出 ' + E.tileName(view.claim.tile) + '！';
     else if (view.phase === 'claim' || view.phase === 'rob') elStatus.textContent = '等待其他玩家回應…';
+    else if (auto) elStatus.textContent = '聽牌中，電腦代打';
     else if (needDraw) elStatus.textContent = '請按右側「摸牌」';
     else if (canDiscard) elStatus.textContent = selectedIdx >= 0 ? '按捨牌或點對手砸牌' : '輪到你出牌';
     else elStatus.textContent = (turnP ? (turnP.nickname || turnP.charName) : '') + '思考中…';
 
     elActionBar.innerHTML = '';
     const btns = [];
+    const pick = tingPick(canDiscard);
     if (canDiscard) {
       (view.selfActions || []).forEach((a) => {
         if (a.type === 'tsumo') btns.push({ label: '自摸胡！', cls: 'hu', fn: () => GameNet.send({ t: 'tsumo' }) });
         else if (a.type === 'ankan' || a.type === 'kakan') btns.push({ label: (a.type === 'ankan' ? '暗槓 ' : '加槓 ') + E.tileName(a.tile), cls: 'meld', fn: () => GameNet.send({ t: 'kong', action: a }) });
       });
+      if (pick) btns.push({ label: '聽牌 +1台', cls: 'ting', fn: () => { selectedIdx = -1; GameNet.send({ t: 'ting', tile: pick.discard }); } });
+    } else if (auto) {
+      // Declared: nothing left to press, only the waits are shown.
     } else if (view.claim) {
       const opts = view.claim.options || {};
       if (opts.hu) btns.push({ label: opts.rob ? '搶槓胡！' : '胡牌！', cls: 'hu', fn: () => GameNet.send({ t: 'claim', action: { type: 'hu' } }) });
@@ -671,8 +729,11 @@ window.GameApp = (function () {
       });
       btns.push({ label: '過', cls: 'pass', fn: () => GameNet.send({ t: 'claim', action: { type: 'pass' } }) });
     }
-    if (btns.length) {
-      if (view.claim) {
+    const waiting = auto && view.phase !== 'over';
+    if (btns.length || waiting) {
+      if (waiting) elActionBar.appendChild(waitPanel(view.ting.waits, '聽牌中，等這些牌'));
+      else if (pick) elActionBar.appendChild(waitPanel(pick.waits, '打 ' + E.tileName(pick.discard) + ' 聽'));
+      if (view.claim && !auto) {
         const ct = document.createElement('div');
         ct.id = 'claimTargetTile';
         ct.style.backgroundImage = 'url("' + tileFaceDataUrl(view.claim.tile) + '")';
@@ -689,8 +750,16 @@ window.GameApp = (function () {
       elActionBar.style.display = 'flex';
     } else elActionBar.style.display = 'none';
 
-    if (view.phase === 'over') showEndModal();
+    if (view.phase === 'over') showEndSoon();
     else elEndModal.style.display = 'none';
+  }
+
+  // Let the winning call-out play before the settlement covers the table.
+  function showEndSoon() {
+    clearTimeout(endHoldTimer);
+    const left = endHoldUntil - performance.now();
+    if (left <= 0) { showEndModal(); return; }
+    endHoldTimer = setTimeout(() => { if (view && view.phase === 'over' && !GameBrawl.isActive()) showEndModal(); }, left);
   }
 
   function moneyText(n) {
@@ -772,7 +841,9 @@ window.GameApp = (function () {
     maybeDirectorEvent(prev, next);
     if (!prev || prev.phase !== next.phase || prev.mode !== next.mode) realignSoon();
     const drawKey = next.turn + ':' + next.drawn + ':' + next.wallRemaining + ':' + next.phase;
-    if (next.phase === 'discard' && next.turn === mySeat && next.drawn != null && drawKey !== lastDrawnKey) {
+    const auto = !!(next.ting && next.ting.on);
+    if (auto) selectedIdx = -1;
+    if (!auto && next.phase === 'discard' && next.turn === mySeat && next.drawn != null && drawKey !== lastDrawnKey) {
       awaitingDrawReveal = true;
       lastDrawnKey = drawKey;
     }
@@ -788,12 +859,57 @@ window.GameApp = (function () {
         if (oc) GameChars.setInjury(oc.obj, p.injury || 0);
       });
     }
+    const calls = prev ? callsBetween(prev, next) : [];
     if (next.fx && next.fx.type === 'discard') GameAudio.discard();
     if (next.fx && next.fx.type === 'meld') GameAudio.meld();
+    if (calls.some((c) => c.win)) endHoldUntil = performance.now() + 1700;
     updateRageHud();
     renderBoard();
     refreshUi();
+    calls.forEach((c) => callOut(c.seat, c.text, c.cls));
     publishDebug();
+  }
+
+  /* ---------- 吃碰槓聽胡：every seat gets the same call-out ---------- */
+  let endHoldUntil = 0, endHoldTimer = 0;
+  const CALL = { chi: ['吃', 'chi'], pon: ['碰', 'pon'], minkan: ['槓', 'kan'], ankan: ['暗槓', 'kan'], kakan: ['加槓', 'kan'] };
+  function callsBetween(a, b) {
+    const out = [];
+    if (a.handIndex === b.handIndex) b.players.forEach((p, i) => {
+      const old = (a.players[i] || {}).melds || [];
+      p.melds.forEach((m, k) => {
+        if (old[k] && old[k].type === m.type) return;
+        const c = CALL[m.type] || (m.tiles.length > 3 ? CALL.minkan : CALL.pon);
+        out.push({ seat: i, text: c[0], cls: c[1] });
+      });
+      if (p.ting && !(a.players[i] || {}).ting) out.push({ seat: i, text: '聽', cls: 'ting' });
+    });
+    if (b.phase === 'over' && a.phase !== 'over' && b.result && b.result.type === 'win') {
+      out.push({ seat: b.result.winner, text: b.result.winType === 'tsumo' ? '自摸' : '胡', cls: 'hu', win: true });
+    }
+    return out;
+  }
+  function callOut(seat, text, cls) {
+    if (elPlayUi.hidden) return;
+    const oc = oppChars[seat], W = GameViewport.width(), H = GameViewport.height();
+    let x = W / 2, y = H * 0.6;
+    if (oc) {
+      camera.updateMatrixWorld(true);
+      const v = oc.basePos.clone(); v.y += 0.55; v.project(camera);
+      x = (v.x + 1) / 2 * W; y = (1 - v.y) / 2 * H;
+      oc.hopAt = performance.now();
+    }
+    const size = Math.max(54, Math.min(120, H * 0.19)) * (cls === 'hu' ? 1.35 : 1);
+    const el = document.createElement('div');
+    el.className = 'callout ' + cls;
+    el.innerHTML = '<i></i><b></b>';
+    el.lastChild.textContent = text;
+    el.style.fontSize = size + 'px';
+    el.style.left = Math.max(size * 1.1, Math.min(W - size * 1.1, x)) + 'px';
+    el.style.top = Math.max(size * 0.8, Math.min(H - size, y)) + 'px';
+    elPlayUi.appendChild(el);
+    setTimeout(() => el.remove(), cls === 'hu' ? 1700 : 1250);
+    if (cls !== 'chi' && cls !== 'pon' && cls !== 'kan') GameAudio.meld();
   }
 
   function meldLabel(kind) {
@@ -1007,6 +1123,7 @@ window.GameApp = (function () {
       GameChars.updateInjuries(dt);
     } else {
       stepTweens();
+      stepGlows();
       if (latestMark) { latestMark.position.y = latestMark.userData.y + Math.sin(now / 170) * 0.035; latestMark.rotation.y = now / 500; }
       if (throwAnim) {
         const p = Math.min(1, (performance.now() - throwAnim.startMs) / throwAnim.durMs);
@@ -1045,7 +1162,14 @@ window.GameApp = (function () {
       }
       GameChars.updateInjuries(dt);
       const tableTime = performance.now() / 1000;
-      Object.keys(oppChars).forEach((seat) => GameChars.updateTable(oppChars[seat].obj, dt, tableTime, camera));
+      Object.keys(oppChars).forEach((seat) => {
+        const oc = oppChars[seat];
+        GameChars.updateTable(oc.obj, dt, tableTime, camera);
+        if (!oc.hopAt) return;
+        const p = (performance.now() - oc.hopAt) / 620;
+        oc.obj.position.y = oc.basePos.y + (p < 1 ? Math.abs(Math.sin(p * Math.PI * 2)) * 0.2 * (1 - p * 0.5) : 0);
+        if (p >= 1) oc.hopAt = 0;
+      });
     }
     if (spectator && window.GameDirector) GameDirector.update(rawDt, camera, directorHelpers());
     if (!headless || now - lastRender > 320) {

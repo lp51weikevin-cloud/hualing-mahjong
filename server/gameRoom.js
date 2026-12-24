@@ -14,6 +14,8 @@ const CLAIM_MS = Number((typeof process !== 'undefined' && process.env.CLAIM_MS)
 const AI_DELAY_MS = Number((typeof process !== 'undefined' && process.env.AI_DELAY_MS) || 0) || 620;
 // 雀魂賽事規則為每手 5 秒＋備用 20 秒；家庭局合併成單次 25 秒。
 const TURN_MS = 25000;
+// 聽牌模式：電腦代打時，讓大家看得清楚摸進和打出的牌。
+const TING_MS = Number((typeof process !== 'undefined' && process.env.TING_MS) || 0) || 900;
 const EMPTY_ROOM_MS = 10 * 60 * 1000;
 
 function injuryLevelForHp(hp, maxHp) {
@@ -410,6 +412,7 @@ class Room {
   beginHand() {
     this.mode = 'table';
     this.handNo++;
+    this.seats.forEach((s) => { s.ting = false; });
     this.clearTurnTimer();
     this.brawl = null;
     if (this.brawlTimer) clearInterval(this.brawlTimer);
@@ -484,6 +487,68 @@ class Room {
     return null;
   }
 
+  isTing(seat) {
+    return !!this.seats[seat].ting;
+  }
+
+  // 聽牌模式：打掉一張後聽牌，之後自動摸打，能胡就胡，不吃不碰不槓。
+  // 胡牌多 1 台，所以宣告後不能取消，斷線也照樣打完。
+  setTing(seat, tile) {
+    const s = this.seats[seat], st = this.state;
+    if (!st || this.mode !== 'table' || st.phase === 'over' || this.controlledByAi(seat)) return { ok: false };
+    if (s.ting || st.phase !== 'discard' || st.turn !== seat) return { ok: false };
+    const opts = this.tingOptions(seat);
+    const pick = opts.find((o) => o.discard === tile) || opts[0];
+    if (!pick) return { ok: false };
+    const r = E.discard(st, seat, pick.discard);
+    if (!r.ok) return r;
+    s.ting = true;
+    st.players[seat].ting = true;
+    this.afterEngine();
+    return { ok: true };
+  }
+
+  waitList(seat, tiles) {
+    const pls = this.state.players;
+    const seen = (t) => pls[seat].hand.filter((x) => x === t).length + pls.reduce((n, q, qi) => n +
+      q.discards.filter((d) => d.tile === t && !d.claimed).length +
+      q.melds.reduce((k, m) => k + (m.concealed && qi !== seat ? 0 : m.tiles.filter((x) => x === t).length), 0), 0);
+    return tiles.map((t) => ({ t, left: Math.max(0, 4 - seen(t)) }));
+  }
+
+  // Discards that leave a ready hand, most live tiles first.
+  tingOptions(seat) {
+    const pl = this.state.players[seat];
+    const fb = this.state.forbid[seat];
+    return E.tenpaiDiscards(pl.hand, pl.melds.length)
+      .filter((o) => o.discard !== fb)
+      .map((o) => ({ discard: o.discard, waits: this.waitList(seat, o.waits) }))
+      .sort((a, b) => b.waits.reduce((n, w) => n + w.left, 0) - a.waits.reduce((n, w) => n + w.left, 0));
+  }
+
+  tingView(seat) {
+    const st = this.state, pl = st.players[seat];
+    if (this.mode !== 'table' || st.phase === 'over') return null;
+    const mine = st.phase === 'discard' && st.turn === seat;
+    if (this.seats[seat].ting) {
+      const hand = pl.hand.slice();
+      if (mine && st.drawn != null) hand.splice(hand.lastIndexOf(st.drawn), 1);
+      return { on: true, waits: this.waitList(seat, E.waits(hand, pl.melds.length)) };
+    }
+    if (!mine) return null;
+    const options = this.tingOptions(seat);
+    return options.length ? { on: false, options } : null;
+  }
+
+  tingAct(p) {
+    const st = this.state;
+    if (!st || this.mode !== 'table' || st.phase !== 'discard' || st.turn !== p || !this.isTing(p)) return;
+    const canWin = E.selfActions(st, p).some((a) => a.type === 'tsumo');
+    if (canWin) E.tsumo(st, p);
+    else if (st.drawn == null || !E.discard(st, p, st.drawn).ok) return;
+    this.afterEngine();
+  }
+
   controlledByAi(seat) {
     const s = this.seats[seat];
     if (!s) return true;
@@ -506,7 +571,9 @@ class Room {
       for (const q of qs) {
         if (!this.state.pending) break;   // the last answer has already settled it
         if (this.state.pending.responses[q]) continue;
-        if (this.controlledByAi(q)) {
+        if (this.isTing(q)) {
+          E.respondClaim(this.state, q, { type: this.state.pending.claims[q].hu ? 'hu' : 'pass' });
+        } else if (this.controlledByAi(q)) {
           E.respondClaim(this.state, q, E.aiClaim(this.state, q));
         } else waitingHuman = true;
       }
@@ -524,7 +591,7 @@ class Room {
       for (const q of qs) {
         if (!this.state.rob) break;
         if (this.state.rob.responses[q]) continue;
-        if (this.controlledByAi(q)) E.respondRob(this.state, q, E.aiClaim(this.state, q));
+        if (this.controlledByAi(q) || this.isTing(q)) E.respondRob(this.state, q, E.aiClaim(this.state, q));
         else waitingHuman = true;
       }
       if (this.state.phase !== 'rob') {
@@ -537,9 +604,13 @@ class Room {
     }
     if (this.state.phase === 'discard') {
       const p = this.state.turn;
-      if (this.controlledByAi(p)) {
+      if (this.isTing(p)) {
         this.clearTurnTimer();
-        this.later(() => this.aiAct(p), AI_DELAY_MS);
+        this.later(() => this.tingAct(p), TING_MS);
+      } else if (this.controlledByAi(p)) {
+        this.clearTurnTimer();
+        // After 吃碰槓, leave time for the call-out before the next tile.
+        this.later(() => this.aiAct(p), this.lastFx && this.lastFx.type === 'meld' ? AI_DELAY_MS * 2 : AI_DELAY_MS);
       } else this.armTurnTimer(p);
       this.pushState();
     }
@@ -624,6 +695,7 @@ class Room {
       hp: seat.hp,
       connected: seat.connected,
       ai: seat.ai || seat.aiTakeover,
+      ting: !!seat.ting,
     };
   }
 
@@ -681,7 +753,8 @@ class Room {
       players: [0, 1, 2, 3].map((p) => this.publicPlayer(p, you)),
       claim,
       clockMs: this.clockMs(you),
-      selfActions,
+      selfActions: this.seats[you] && this.seats[you].ting ? [] : selfActions,
+      ting: this.seats[you] ? this.tingView(you) : null,
       result,
       fx: this.publicFx(you),
       host: this.seats[you] && this.seats[you].token === this.hostToken,
@@ -721,7 +794,7 @@ class Room {
   }
 
   assertTurn(seat) {
-    return this.state && this.mode === 'table' && this.state.phase === 'discard' && this.state.turn === seat && !this.controlledByAi(seat);
+    return this.state && this.mode === 'table' && this.state.phase === 'discard' && this.state.turn === seat && !this.controlledByAi(seat) && !this.seats[seat].ting;
   }
 
   discard(seat, tile) {
@@ -733,7 +806,7 @@ class Room {
   }
 
   claim(seat, action) {
-    if (!this.state || this.controlledByAi(seat)) return { ok: false };
+    if (!this.state || this.controlledByAi(seat) || this.isTing(seat)) return { ok: false };
     let r;
     if (this.state.phase === 'claim') r = E.respondClaim(this.state, seat, action);
     else if (this.state.phase === 'rob') r = E.respondRob(this.state, seat, action);
@@ -927,7 +1000,7 @@ class Room {
       code: this.code, pinHash: this.pinHash, hostToken: this.hostToken, started: this.started,
       tvMode: this.tvMode, firstHumanToken: this.firstHumanToken, handNo: this.handNo,
       seats: this.seats.map((s) => ({
-        nickname: s.nickname, token: s.token, ai: s.ai, anger: s.anger, peekCount: s.peekCount, hp: s.hp, injury: s.injury,
+        nickname: s.nickname, token: s.token, ai: s.ai, ting: !!s.ting, anger: s.anger, peekCount: s.peekCount, hp: s.hp, injury: s.injury,
       })),
       spectators: this.spectators.map((s) => ({ token: s.token, nickname: s.nickname })),
       match: this.match,

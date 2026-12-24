@@ -291,3 +291,28 @@ body.spectator #bub0{bottom:78px;}
 @media (prefers-reduced-motion:reduce){.ubtn.glow,.actbtn{animation:none;}}
 .rage[hidden]{display:none;}
 #actionBar{align-items:center;}#claimTargetTile{margin:0 16px 0 10px;}#claimTargetTile .ctag{bottom:auto;top:-19px;}
+
+/* ---------- ready hand (聽牌) ---------- */
+.actbtn.ting{background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.05) 48%,rgba(0,0,0,.14) 49%),#0f8a55;}
+.waits{background:rgba(24,13,8,.9);border:1.5px solid rgba(232,194,122,.7);border-radius:14px;padding:5px 10px 7px;color:#ffe9bd;max-width:min(420px,48vw);}
+.waits .wt{font-size:12.5px;font-weight:800;margin-bottom:4px;white-space:nowrap;}
+.waits .wr{display:flex;gap:5px;overflow-x:auto;}
+.waits .w{position:relative;flex:none;}
+.waits img{display:block;width:32px;height:45px;border-radius:4px;}
+.waits i{position:absolute;right:-3px;bottom:-3px;min-width:17px;height:17px;border-radius:9px;background:#c62a1c;color:#fff;font:800 11.5px/17px system-ui,sans-serif;text-align:center;}
+.waits .none img{opacity:.45;}.waits .none i{background:#6b625b;}
+.rage.ting{border-color:#3fe09a;}
+.rage.ting:after{content:"聽";position:absolute;right:-9px;top:-9px;width:24px;height:24px;border-radius:50%;background:#0f8a55;border:2px solid #f6d58b;color:#fff;font:900 13px/20px "Noto Serif CJK TC","Songti TC",serif;text-align:center;box-sizing:border-box;}
+@media (max-height:480px){.waits{padding:3px 8px 5px;}.waits .wt{font-size:11px;margin-bottom:2px;}.waits img{width:25px;height:35px;}}
+
+/* ---------- call-outs: 吃 碰 槓 聽 胡 自摸 ---------- */
+.callout{position:absolute;z-index:20;pointer-events:none;transform:translate(-50%,-50%);--c:#d0801f;animation:callOut 1.25s ease-out both;}
+.callout b{position:relative;display:block;white-space:nowrap;font-family:"Kaiti TC","BiauKai","Noto Serif CJK TC","Songti TC",serif;font-weight:900;line-height:1;color:#fffbe8;
+  -webkit-text-stroke:.09em var(--c);paint-order:stroke fill;filter:drop-shadow(0 .05em 0 #3a1608) drop-shadow(0 0 .16em rgba(255,214,102,.95));animation:callPop .38s cubic-bezier(.2,1.7,.4,1) both;}
+.callout i{position:absolute;left:50%;top:50%;width:2.5em;height:2.5em;margin:-1.25em;border-radius:50%;
+  background:repeating-conic-gradient(rgba(255,226,130,.85) 0 7deg,transparent 7deg 22.5deg);-webkit-mask:radial-gradient(closest-side,#000 25%,transparent);mask:radial-gradient(closest-side,#000 25%,transparent);animation:callRay 1.25s ease-out both;}
+.callout.chi{--c:#1c74b8;}.callout.pon{--c:#d86a10;}.callout.kan{--c:#7a35b5;}.callout.ting{--c:#0f8a55;}.callout.hu{--c:#cf1f14;animation-duration:1.7s;}.callout.hu i{width:4em;height:4em;margin:-2em;animation-duration:1.7s;}
+@keyframes callOut{0%,72%{opacity:1;}100%{opacity:0;}}
+@keyframes callPop{from{transform:scale(2.6) rotate(-14deg);opacity:0;}to{transform:none;opacity:1;}}
+@keyframes callRay{from{transform:scale(.2) rotate(0);opacity:1;}to{transform:scale(1.25) rotate(70deg);opacity:.15;}}
+@media (prefers-reduced-motion:reduce){.callout b,.callout i{animation:none;}}

@@ -278,6 +278,7 @@
       }
       if (selfDraw) add('自摸', 1);
       if (menzen) add('門清', 1);
+      if (ctx.ting) add('聽牌', 1);
 
       let fh = 0;
       for (const f of flowers) if (flowerSeatIndex(f) === seatWind) fh++;
@@ -658,7 +659,7 @@
     const streak = s.match.dealerStreak;
     const score = scoreWin({
       winner: p, dealer: s.dealer, dealerStreak: streak, roundWind: s.match.roundWind,
-      winType, concealed, winTile, melds: pl.melds, flowers: pl.flowers, rinshan, haitei, discarder,
+      winType, concealed, winTile, melds: pl.melds, flowers: pl.flowers, ting: !!pl.ting, rinshan, haitei, discarder,
     });
     const unit = BASE + score.tai * PER_TAI;
     const pay = [0, 0, 0, 0];

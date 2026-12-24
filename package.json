@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server/index.js",
     "build": "node -e \"console.log('no compile step; static client is served by server/index.js')\"",
-    "test": "node src/engine.test.js && node tests/privacy.test.js && node tests/tv.test.js && node tests/settle.test.js && node tests/robust.test.js && node tests/soak.test.js",
+    "test": "node src/engine.test.js && node tests/privacy.test.js && node tests/tv.test.js && node tests/settle.test.js && node tests/robust.test.js && node tests/soak.test.js && node tests/ting.test.js",
     "test:e2e": "node tests/e2e.js && node tests/e2e-tv.js && node tests/e2e-viewport.js && node artifact/build.js && node tests/e2e-artifact.js",
     "build:artifact": "node artifact/build.js",
     "test:artifact": "node artifact/build.js && node tests/net-room.test.js"
