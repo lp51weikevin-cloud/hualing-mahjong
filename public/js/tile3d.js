@@ -4,13 +4,13 @@ window.GameTiles3D = (function () {
   const T = THREE;
   const TW = 0.30, TH = 0.40, TD = 0.23;
   const tileBodyGeo = new T.RoundedBoxGeometry(TW, TH, TD, 3, 0.035);
-  const faceGeo = new T.PlaneGeometry(TW * 0.9, TH * 0.9);
-  const greenStripGeo = new T.BoxGeometry(TW * 0.96, 0.03, TD * 0.96);
+  const faceGeo = new T.PlaneGeometry(TW * 0.95, TH * 0.95);
+  const backGeo = new T.RoundedBoxGeometry(TW * 1.006, TH * 1.006, TD * 0.4, 3, 0.035);
 
   const M = {
-    ivory: new T.MeshStandardMaterial({ color: '#f3ebd9', roughness: 0.78, metalness: 0, emissive: '#000000', emissiveIntensity: 0 }),
-    tileGreen: new T.MeshStandardMaterial({ color: '#1a5c38', roughness: 0.7, metalness: 0 }),
-    tileYellowSide: new T.MeshStandardMaterial({ color: '#d9a433', roughness: 0.68, metalness: 0 }),
+    ivory: new T.MeshStandardMaterial({ color: '#fbf4e2', roughness: 0.5, metalness: 0, emissive: '#000000', emissiveIntensity: 0 }),
+    tileBack: new T.MeshStandardMaterial({ color: '#d98a1f', roughness: 0.42, metalness: 0 }),
+    tileYellowSide: new T.MeshStandardMaterial({ color: '#e09a2b', roughness: 0.42, metalness: 0 }),
   };
 
   const faceCache = {};
@@ -29,12 +29,12 @@ window.GameTiles3D = (function () {
     faceCache[key] = tex;
     let svg;
     if (back) {
+      const petal = [0, 45, 90, 135, 180, 225, 270, 315].map((r) => '<ellipse cx="30" cy="33" rx="3.2" ry="8" transform="rotate(' + r + ' 30 42)"/>').join('');
       svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 84" width="360" height="504">' +
-        '<defs><linearGradient id="yb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdf6b"/><stop offset="1" stop-color="#f2b632"/></linearGradient></defs>' +
-        '<rect width="60" height="84" rx="7" fill="#c98a1c"/>' +
-        '<rect x="1" y="1" width="58" height="80" rx="7" fill="url(#yb)"/>' +
-        '<rect x="6" y="6" width="48" height="70" rx="4" fill="none" stroke="#fff1b8" stroke-width="1.6" opacity="0.85"/>' +
-        '<path d="M30 26 L41 41 L30 56 L19 41 Z" fill="none" stroke="#fff4c8" stroke-width="1.6" opacity="0.9"/></svg>';
+        '<defs><linearGradient id="yb" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#f6bb48"/><stop offset="1" stop-color="#d9861c"/></linearGradient></defs>' +
+        '<rect width="60" height="84" rx="6" fill="url(#yb)"/>' +
+        '<rect x="5" y="5" width="50" height="74" rx="4" fill="none" stroke="#ffe3a0" stroke-width="1.5" opacity="0.8"/>' +
+        '<g fill="none" stroke="#ffe9b4" stroke-width="1.3" opacity="0.85">' + petal + '<circle cx="30" cy="42" r="19"/></g></svg>';
     } else {
       svg = MahjongTiles.tileSVG(t)
         .replace('<svg ', '<svg width="360" height="504" ')
@@ -46,6 +46,8 @@ window.GameTiles3D = (function () {
       const img = new Image();
       img.onload = () => {
         const cx = c.getContext('2d');
+        cx.fillStyle = back ? '#d98a1f' : '#fbf4e2';
+        cx.fillRect(0, 0, 360, 504);
         cx.imageSmoothingQuality = 'high';
         cx.drawImage(img, 0, 0, 360, 504);
         tex.needsUpdate = true;
@@ -74,6 +76,13 @@ window.GameTiles3D = (function () {
     return faceMatCache[t];
   }
 
+  // Hand tiles sit in front of the camera: unlit faces stay equally readable everywhere.
+  const crispCache = {};
+  function getCrispMat(t) {
+    if (!crispCache[t]) crispCache[t] = new T.MeshBasicMaterial({ map: faceTex(t, false), toneMapped: false });
+    return crispCache[t];
+  }
+
   const backMat = faceMaterial(faceTex(0, true));
 
   function preloadAll() {
@@ -89,11 +98,11 @@ window.GameTiles3D = (function () {
     const body = new T.Mesh(tileBodyGeo, backYellow ? M.tileYellowSide : M.ivory);
     body.castShadow = true; body.receiveShadow = true; g.add(body);
     if (!backYellow) {
-      const f = new T.Mesh(faceGeo, getFaceMat(t));
+      const f = new T.Mesh(faceGeo, opt.crisp ? getCrispMat(t) : getFaceMat(t));
       f.position.z = TD / 2 + 0.002;
       g.add(f);
-      const gb = new T.Mesh(greenStripGeo, M.tileGreen);
-      gb.position.y = -TH / 2 + 0.012;
+      const gb = new T.Mesh(backGeo, M.tileBack);
+      gb.position.z = -TD * 0.302;
       g.add(gb);
     }
     const b = new T.Mesh(faceGeo, backMat);

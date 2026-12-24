@@ -14,13 +14,15 @@ window.GameViewport = (function () {
 
   function visibleSize() {
     const vv = window.visualViewport;
-    const width = Math.max(window.innerWidth || 0, vv && vv.width ? vv.width : 0, document.documentElement.clientWidth || 0);
-    const height = Math.max(window.innerHeight || 0, vv && vv.height ? vv.height : 0, document.documentElement.clientHeight || 0);
+    const width = Math.max(window.innerWidth || 0, vv && vv.width ? vv.width : 0);
+    const height = Math.max(window.innerHeight || 0, vv && vv.height ? vv.height : 0);
     return { width, height };
   }
 
   function read() {
     const el = container();
+    // A size pinned before a rotation must not feed back into the next measurement.
+    [document.documentElement, document.body, el, document.getElementById('playUi')].forEach((n) => { if (n) { n.style.width = ''; n.style.height = ''; } });
     const rect = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
     const vis = visibleSize();
     let width = rect && rect.width > 1 ? rect.width : (vis.width || window.innerWidth || 1);

@@ -246,3 +246,48 @@ body.spectator #bub0{bottom:78px;}
 @media (orientation: portrait) {
   #rotateHint{display:block;}
 }
+
+/* ---------- table layout: hand along the bottom, controls just above it ---------- */
+#safeProbe{position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+:root{--hand-h:110px;}
+.uicol{top:auto;bottom:calc(var(--hand-h) + 10px);transform:none;flex-direction:row;gap:10px;align-items:flex-end;}
+.ubtn{width:78px;height:78px;border:0;border-radius:24px;color:#fff6df;isolation:isolate;
+  background:linear-gradient(#fbe3a4,#b67a26 45%,#f2cd7c);box-shadow:0 4px 0 #3a1d0b,0 9px 16px rgba(0,0,0,.45);transition:transform .09s,box-shadow .09s,filter .15s;}
+.ubtn:before{content:"";position:absolute;inset:3px;border-radius:21px;z-index:-1;
+  background:linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,.06) 46%,rgba(0,0,0,.16) 47%,rgba(0,0,0,.04)),var(--face,#6d4326);box-shadow:inset 0 0 0 1px rgba(60,24,6,.55);}
+.ubtn .ic{width:29px;height:29px;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.45));}
+.ubtn .tx{font-size:16px;line-height:1.15;margin-top:3px;letter-spacing:.06em;font-family:"Noto Serif CJK TC","Songti TC",serif;text-shadow:0 1.5px 0 rgba(0,0,0,.5);}
+#btnFlip{--face:#b5321f;}#btnPeek{--face:#2c6f86;}#btnDraw{--face:#2f7d46;}#btnDiscard{--face:#c9791b;}
+.ubtn.primary,.ubtn.danger{background:linear-gradient(#fbe3a4,#b67a26 45%,#f2cd7c);}
+.ubtn:active{transform:translateY(3px);box-shadow:0 1px 0 #3a1d0b,0 3px 8px rgba(0,0,0,.45);}
+.ubtn.dim{opacity:1;filter:saturate(.35) brightness(.62);}
+.ubtn.glow{box-shadow:0 4px 0 #3a1d0b,0 0 0 3px rgba(255,226,130,.9),0 0 24px rgba(255,206,84,.9);animation:btnPulse 1.1s ease-in-out infinite;}
+.ubtn.active{box-shadow:0 4px 0 #14333e,0 0 0 3px #9cf2ff;}
+@keyframes btnPulse{50%{transform:translateY(-3px);}}
+#actionBar{left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--hand-h) + 14px);justify-content:center;gap:10px;max-width:calc(100% - 400px);}
+.actbtn{min-width:62px;padding:10px 18px;border:0;border-radius:18px;font-family:"Noto Serif CJK TC","Songti TC",serif;font-size:23px;
+  text-shadow:0 2px 0 rgba(0,0,0,.4);background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.05) 48%,rgba(0,0,0,.14) 49%),#d0801f;
+  box-shadow:0 0 0 2.5px #f6d58b,0 5px 0 #4a240c,0 9px 18px rgba(0,0,0,.45);animation:actIn .22s ease-out both;}
+.actbtn.hu{background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.05) 48%,rgba(0,0,0,.14) 49%),#c62a1c;}
+.actbtn.pass{background:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.03) 48%,rgba(0,0,0,.14) 49%),#5b5149;}
+.actbtn:active{transform:translateY(3px);}
+@keyframes actIn{from{transform:translateY(14px) scale(.8);opacity:0;}}
+.rage{width:132px;border-radius:17px;padding:3px 10px 4px 4px;grid-template-columns:30px 1fr;background:rgba(24,13,8,.86);}
+.rageFace{width:30px;height:30px;}
+#playerInjury{bottom:calc(var(--hand-h) + 100px);}
+#toastPill{bottom:calc(var(--hand-h) + 104px);}
+@media (max-width:900px){.status{left:calc(14px + env(safe-area-inset-left));top:calc(64px + env(safe-area-inset-top));}}
+@media (max-height:480px){
+  .title{padding:3px 10px;left:calc(8px + env(safe-area-inset-left));top:6px;}
+  .title b{display:none;}.title span{font-size:11px;}
+  .status{left:calc(8px + env(safe-area-inset-left));top:36px;font-size:12px;padding:3px 10px;max-width:200px;}
+  .utilbar{top:6px;right:calc(8px + env(safe-area-inset-right));gap:6px;}.utilbtn{width:32px;height:32px;font-size:14px;}
+  .uicol{gap:7px;bottom:calc(var(--hand-h) + 6px);}.uicol.left{left:calc(8px + env(safe-area-inset-left));}.uicol.right{right:calc(8px + env(safe-area-inset-right));}
+  .ubtn{width:54px;height:54px;border-radius:17px;}.ubtn:before{border-radius:14.5px;inset:2.5px;}.ubtn .ic{width:20px;height:20px;}.ubtn .tx{font-size:12.5px;margin-top:1px;}
+  .rage{width:104px;grid-template-columns:24px 1fr;padding:2px 8px 3px 3px;}.rageFace{width:24px;height:24px;}.rage .rh{font-size:10px;margin-bottom:1px;}.rage .rbar{height:5px;}
+  #actionBar{max-width:calc(100% - 270px);bottom:calc(var(--hand-h) + 8px);gap:8px;}.actbtn{font-size:18px;padding:7px 13px;min-width:48px;border-radius:14px;}
+}
+@media (prefers-reduced-motion:reduce){.ubtn.glow,.actbtn{animation:none;}}
+.rage[hidden]{display:none;}
+#actionBar{align-items:center;}#claimTargetTile{margin:0 16px 0 10px;}#claimTargetTile .ctag{bottom:auto;top:-19px;}

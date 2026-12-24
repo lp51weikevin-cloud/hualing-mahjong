@@ -31,6 +31,12 @@ window.GameApp = (function () {
   tableModeGroup.add(dynamicTilesGroup);
   const fxGroup = new T.Group();
   tableModeGroup.add(fxGroup);
+  // My hand hangs in front of the camera, so it always spans the bottom of the screen.
+  const handGroup = new T.Group();
+  camera.add(handGroup);
+  scene.add(camera);
+  const tweens = [];
+  let animState = { discards: null, melds: null, hand: null, drawn: null };
 
   let tableTopY = 0.96;
   let centerIndicator = null;
@@ -165,9 +171,12 @@ window.GameApp = (function () {
     const h = Math.max(1, GameViewport.height());
     return w / h;
   }
-  function tableFov(aspect) {
-    if (!(aspect > 1.4)) return 39;
-    return Math.min(46, 39 + (aspect - 1.4) * 11);
+  // Table fills the screen above the hand; people sit small around its edge.
+  const aspectLook = (a) => (a > 1.7 ? 0.76 : 0.7);
+  function setPlayCamera(aspect) {
+    camera.position.set(0, 5.5, 3.3);
+    camera.lookAt(0, aspectLook(aspect), -0.12);
+    camera.fov = aspect > 1.7 ? 41 : 39 + Math.min(9, (1.7 - aspect) * 14);
   }
   function resetPlayCamera() {
     if (spectator) {
@@ -175,9 +184,7 @@ window.GameApp = (function () {
       camera.position.set(0, 10.4, 0.15);
       camera.lookAt(0, 0.35, 0);
     } else {
-      camera.position.set(0, 4.35, 3.35);
-      camera.lookAt(0, 1.0, -0.25);
-      camera.fov = tableFov(tableAspect());
+      setPlayCamera(tableAspect());
     }
     camera.aspect = tableAspect();
     camera.updateProjectionMatrix();
@@ -248,14 +255,14 @@ window.GameApp = (function () {
       const obj = GameChars.createCharacter(p.kind, { seatIdx: abs, mode: 'table', scale: 1 });
       obj.position.set(seat.x, 0.64, seat.z);
       obj.rotation.y = 0;
-      obj.scale.setScalar(spectator ? slot.scale : 1);
+      obj.scale.setScalar(spectator ? slot.scale : (vis === 2 ? 0.72 : 0.84));
       if (obj.userData.shadow && !obj.userData.sprite25d) obj.userData.shadow.position.y = 0.012 - slot.pos[1];
       tableModeGroup.add(obj);
       GameChars.setInjury(obj, p.injury || 0);
       oppChars[abs] = { obj, vis, basePos: obj.position.clone() };
       const badge = document.getElementById('rageBadge' + vis);
       const nameEl = document.getElementById('rageName' + vis);
-      if (nameEl) nameEl.textContent = (p.nickname || p.charName) + '怒氣';
+      if (nameEl) nameEl.textContent = (p.nickname || p.charName);
       if (badge) {
         badge.dataset.seat = String(abs);
         badge.hidden = false;
@@ -338,21 +345,134 @@ window.GameApp = (function () {
     return { from: view.claim.from, tile: t, handTiles: hand };
   }
 
+  /* ---------- small tweens: tiles fly, slide and settle ---------- */
+  const easeOut = (p) => 1 - Math.pow(1 - p, 3);
+  function tween(obj, from, to, t0, dur, arc, flip) {
+    const tw = { obj, from: new T.Vector3(from.x, from.y, from.z), to, t0, dur, arc: arc || 0, flip: !!flip };
+    stepTween(tw, performance.now());
+    tweens.push(tw);
+  }
+  function stepTween(tw, now) {
+    const p = Math.max(0, Math.min(1, (now - tw.t0) / tw.dur)), e = easeOut(p);
+    tw.obj.position.lerpVectors(tw.from, tw.to, e);
+    if (tw.arc) tw.obj.position.y += Math.sin(p * Math.PI) * tw.arc;
+    if (tw.flip) tw.obj.rotation.x = (1 - e) * 0.7;
+    return p >= 1;
+  }
+  function stepTweens() {
+    const now = performance.now();
+    for (let i = tweens.length - 1; i >= 0; i--) if (stepTween(tweens[i], now)) tweens.splice(i, 1);
+  }
+
+  // Gold pointer over the newest discard.
+  let latestMark = null;
+  function markLatest(x, z, S) {
+    latestMark = new T.Mesh(new T.ConeGeometry(0.05, 0.1, 4), new T.MeshBasicMaterial({ color: '#ffb300', toneMapped: false }));
+    latestMark.rotation.x = Math.PI;
+    latestMark.position.set(x, tableTopY + GameTiles3D.TD * S + 0.2, z - 0.06);
+    latestMark.userData.y = latestMark.position.y;
+    dynamicTilesGroup.add(latestMark);
+  }
+
+  function safeInset() {
+    const cs = getComputedStyle(document.getElementById('safeProbe'));
+    return { l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0 };
+  }
+
+  function renderHand() {
+    clearGroup(handGroup);
+    handMeshes = [];
+    handGroup.visible = !spectator && !!view;
+    if (spectator || !view) return;
+    const TW = GameTiles3D.TW, TH = GameTiles3D.TH, TD = GameTiles3D.TD;
+    const claimCtx = claimContext();
+    const { base, drawn } = visibleHand();
+    const all = drawn != null ? base.concat([drawn]) : base.slice();
+    if (selectedIdx >= all.length) selectedIdx = -1;
+    const W = GameViewport.width(), H = GameViewport.height(), safe = safeInset();
+    const usable = W - safe.l - safe.r - 16;
+    // Largest tile that still lets a full 17-tile hand fit; the height cap keeps the table visible.
+    const px = Math.min(usable / (17 * 1.03 + 0.3), H * 0.245 * TW / TH, 92);
+    const hPx = px * TH / TW, floor = Math.max(6, safe.b * 0.6);
+    document.documentElement.style.setProperty('--hand-h', Math.round(hPx + floor + 4) + 'px');
+    const D = 2, u = 2 * D * Math.tan(camera.fov * Math.PI / 360) / H;
+    const sc = px * u / TW, step = px * 1.03 * u, gap = drawn != null ? px * 0.3 * u : 0;
+    const total = all.length * step + gap;
+    const cx = (safe.l - safe.r) / 2 * u;
+    const y0 = -H / 2 * u + (floor + hPx / 2) * u;
+    const zf = -D - TD / 2 * sc;   // the face, not the centre, lies on the measured plane
+    const old = animState.hand || [], used = new Set(), now = performance.now(), rec = [];
+    const newDraw = drawn != null && animState.drawn !== view.wallRemaining + ':' + drawn;
+    all.forEach((t, i) => {
+      const isDrawn = drawn != null && i === all.length - 1;
+      const x = cx - total / 2 + step * (i + 0.5) + (isDrawn ? gap : 0);
+      const match = !!(claimCtx && claimCtx.handTiles.has(t));
+      const y = y0 + (i === selectedIdx ? hPx * 0.2 * u : (match ? hPx * 0.1 * u : 0));
+      const h = GameTiles3D.createTile(t, { crisp: true });
+      h.scale.setScalar(sc);
+      h.rotation.x = -0.16;
+      h.position.set(x, y, zf);
+      h.traverse((c) => {
+        if (!c.isMesh) return;
+        c.castShadow = false; c.receiveShadow = false;
+        c.userData.handIdx = i; c.userData.tileId = t;
+        handMeshes.push(c);
+      });
+      handGroup.add(h);
+      if (isDrawn && newDraw) tween(h, { x: x + step * 0.6, y: y + hPx * 1.1 * u, z: zf }, h.position.clone(), now, 260, 0);
+      else {
+        const k = old.findIndex((o, j) => !used.has(j) && o.t === t);
+        if (k >= 0) {
+          used.add(k);
+          if (Math.abs(old[k].x - x) > step * 0.05 || Math.abs(old[k].y - y) > step * 0.02) tween(h, { x: old[k].x, y: old[k].y, z: zf }, h.position.clone(), now, 200, 0);
+        }
+      }
+      if (match) {
+        const ol = new T.Mesh(new T.PlaneGeometry(TW * 1.1, TH * 1.08), new T.MeshBasicMaterial({ color: '#ff9d00', toneMapped: false }));
+        ol.position.z = TD * 0.5 - 0.03;
+        h.add(ol);
+      }
+      rec.push({ t, x, y });
+    });
+    animState.hand = rec;
+    if (drawn != null) animState.drawn = view.wallRemaining + ':' + drawn;
+  }
+
+  // Name plates follow the people on screen.
+  function placeBadges() {
+    if (spectator) return;
+    const W = GameViewport.width(), H = GameViewport.height(), safe = safeInset();
+    camera.updateMatrixWorld(true);
+    Object.keys(oppChars).forEach((seat) => {
+      const oc = oppChars[seat], el = document.getElementById('rageBadge' + oc.vis);
+      if (!el) return;
+      const at = (y) => { const v = oc.basePos.clone(); v.y += y; v.project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
+      const w = el.offsetWidth || 120, h = el.offsetHeight || 34;
+      let [x, y] = at(-0.16);
+      if (oc.vis === 2) { x += w * 0.5 + H * 0.09; y = at(0.55)[1]; }
+      x = Math.max(safe.l + 8 + w / 2, Math.min(W - safe.r - 8 - w / 2, x));
+      y = Math.max(8 + h / 2, y);
+      el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+      el.style.transform = 'translate(-50%,-50%)';
+      const bub = document.getElementById('bub' + oc.vis);
+      if (bub) { bub.style.left = x + 'px'; bub.style.right = 'auto'; bub.style.top = Math.max(8, at(1.0)[1]) + 'px'; bub.style.transform = 'translateX(-50%)'; }
+    });
+  }
+
   function renderBoard() {
     clearGroup(dynamicTilesGroup);
-    handMeshes = [];
     claimFx = null;
     if (!view) return;
     const claimCtx = claimContext();
     const fx = claimCtx ? { rings: [], handOutlines: [] } : null;
     const TW = GameTiles3D.TW, TH = GameTiles3D.TH, TD = GameTiles3D.TD;
 
-    const WS = 0.68;
+    const WS = 0.54;
     const gap = (TW + 0.012) * WS;
     const W_IN = 1.12 + (1 - WS) * TD / 2 + 0.05;
     const W_OUT = W_IN + (TD + 0.01) * WS;
     const remRatio = Math.max(0.25, Math.min(1, view.wallRemaining / 64));
-    const stacks = Math.max(3, Math.round(8 * remRatio));
+    const stacks = Math.max(3, Math.round(10 * remRatio));
     for (let i = 0; i < stacks; i++) {
       const o = (i - (stacks - 1) / 2) * gap;
       for (const wc of [W_IN, W_OUT]) {
@@ -381,7 +501,13 @@ window.GameApp = (function () {
       }
     });
 
-    const RIV_S = 0.58, RIV_OUT = 1.0, SIDE_S = 0.70, SIDE_OUT = 1.12;
+    const prev = animState;
+    const next = { discards: view.players.map((p) => p.discards.length), melds: view.players.map((p) => p.melds.length), hand: prev.hand, drawn: prev.drawn, fly: prev.fly };
+    const fresh = !prev.discards || next.discards.some((n, i) => n < prev.discards[i]);
+    const RIV_S = 0.72, RIV_OUT = 1.1, SIDE_S = 0.72, SIDE_OUT = 1.12;
+    let lastEv = null;
+    for (let i = view.events ? view.events.length - 1 : -1; i >= 0 && !lastEv; i--) if (view.events[i].type === 'discard') lastEv = view.events[i];
+    if (!fresh) next.discards.forEach((n, i) => { if (n > prev.discards[i]) next.fly = { seat: i, n, t0: performance.now() }; });
     for (let abs = 0; abs < 4; abs++) {
       const vis = visOf(abs);
       const sf = SEATF[vis];
@@ -398,6 +524,11 @@ window.GameApp = (function () {
         const d = layFlat(dObj.tile, sf.yaw, S);
         d.position.set(x, tableTopY + TD * S / 2, z);
         dynamicTilesGroup.add(d);
+        if (next.fly && next.fly.seat === abs && i === visibleDiscards.length - 1 && view.players[abs].discards.length === next.fly.n && !view.players[abs].discards[next.fly.n - 1].claimed) {
+          const [sx, sz] = seatPos(sf, 0, vis === 0 ? 2.1 : 1.62);
+          tween(d, { x: sx, y: tableTopY + 0.5, z: sz }, d.position.clone(), next.fly.t0, 300, 0.3, true);
+          markLatest(x, z, S);
+        }
         if (fx && claimCtx.from === abs && i === visibleDiscards.length - 1) {
           d.position.y += 0.045;
           const ring = new T.Mesh(
@@ -417,10 +548,10 @@ window.GameApp = (function () {
       const fl = view.players[abs].flowers;
       if (!fl.length) continue;
       const sf = SEATF[visOf(abs)];
-      const s = RIV_S * 0.85;
+      const s = RIV_S * 0.7;
       fl.forEach((t, i) => {
         const row = Math.floor(i / 4), col = i % 4;
-        const [x, z] = seatPos(sf, 0.78 + col * (TW * s + 0.005), RIV_OUT - TH * s / 2 - row * (TH * s + 0.005));
+        const [x, z] = seatPos(sf, 0.84 + col * (TW * s + 0.005), RIV_OUT - TH * s / 2 - row * (TH * s + 0.005));
         const d = layFlat(t, sf.yaw, s);
         d.position.set(x, tableTopY + TD * s / 2, z);
         dynamicTilesGroup.add(d);
@@ -432,58 +563,24 @@ window.GameApp = (function () {
       if (!melds.length) continue;
       const vis = visOf(abs);
       const sf = SEATF[vis];
-      const s = vis === 0 ? 0.45 : 0.50;
-      const out = vis === 0 ? 1.07 : 1.42;
-      let along = vis === 0 ? -1.28 : -0.95;
-      melds.forEach((m) => {
-        m.tiles.forEach((t) => {
+      const s = vis === 0 ? 0.62 : 0.50;
+      const out = vis === 0 ? 1.26 : 1.5;
+      let along = vis === 0 ? -0.74 : -0.95;
+      melds.forEach((m, mi) => {
+        m.tiles.forEach((t, ti) => {
           const [x, z] = seatPos(sf, along, out);
           const d = layFlat(t, sf.yaw, s);
           d.position.set(x, tableTopY + TD * s / 2, z);
           dynamicTilesGroup.add(d);
+          if (!fresh && prev.melds && mi >= prev.melds[abs]) tween(d, { x: x * 0.45, y: tableTopY + 0.42, z: z * 0.45 }, d.position.clone(), performance.now() + ti * 45, 320, 0.12, true);
           along += TW * s + 0.005;
         });
         along += 0.035;
       });
     }
 
-    const { base, drawn } = spectator ? { base: [], drawn: null } : visibleHand();
-    const allHand = drawn != null ? base.concat([drawn]) : base.slice();
-    if (selectedIdx >= allHand.length) selectedIdx = -1;
-    const hs = 0.575, hg = TW * hs + 0.008, hz = 1.36;
-    const drawnGap = drawn != null ? 0.06 : 0;
-    const hTotal = base.length * hg + drawnGap + (drawn != null ? TW * hs : 0);
-    const hx0 = -hTotal / 2;
-    const HTILT = 50 * Math.PI / 180;
-    const hHalfY = (TH * hs / 2) * Math.cos(HTILT) + (TD * hs / 2) * Math.sin(HTILT);
-    allHand.forEach((t, i) => {
-      const isDrawnSlot = drawn != null && i === allHand.length - 1;
-      const xPos = isDrawnSlot ? (hx0 + base.length * hg + 0.06 + TW * hs / 2) : (hx0 + TW * hs / 2 + i * hg);
-      const h = GameTiles3D.createTile(t);
-      h.scale.setScalar(hs);
-      const claimMatch = !!(claimCtx && claimCtx.handTiles.has(t));
-      const lift = (i === selectedIdx) ? 0.078 : (claimMatch ? 0.05 : 0);
-      h.rotation.x = -HTILT;
-      h.position.set(xPos, tableTopY + hHalfY + lift, hz + (lift ? 0.012 : 0));
-      h.userData.handIdx = i;
-      h.userData.tileId = t;
-      h.traverse((c) => {
-        if (c.isMesh) {
-          c.userData.handIdx = i;
-          c.userData.tileId = t;
-          handMeshes.push(c);
-        }
-      });
-      dynamicTilesGroup.add(h);
-      if (claimMatch) {
-        const ol = new T.Mesh(
-          new T.PlaneGeometry(TW * 1.2, TH * 1.16),
-          new T.MeshBasicMaterial({ color: '#ffb52a', transparent: true, opacity: 0.35, depthWrite: false })
-        );
-        ol.position.set(0, 0, TD * 0.5 + 0.02);
-        h.add(ol);
-      }
-    });
+    animState = next;
+    renderHand();
 
     if (centerIndicator) centerIndicator.userData.update(E.WIND_NAMES[view.roundWind], view.wallRemaining);
     const me = view.players[mySeat];
@@ -495,6 +592,7 @@ window.GameApp = (function () {
       drawInjuryBadge(me);
     }
     if (fx) claimFx = fx;
+    placeBadges();
     tableModeGroup.updateMatrixWorld(true);
   }
 
@@ -521,7 +619,7 @@ window.GameApp = (function () {
   }
 
   function tileFaceDataUrl(t) {
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(MahjongTiles.tileSVG(t).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(MahjongTiles.tileSVG(t));
   }
 
   function refreshUi() {
@@ -744,6 +842,7 @@ window.GameApp = (function () {
 
   function enterBrawl(snap) {
     elPlayUi.hidden = true;
+    handGroup.visible = false;
     tableModeGroup.visible = false;
     elEndModal.style.display = 'none';
     GameBrawl.start({
@@ -907,6 +1006,8 @@ window.GameApp = (function () {
       GameBrawl.update(dt);
       GameChars.updateInjuries(dt);
     } else {
+      stepTweens();
+      if (latestMark) { latestMark.position.y = latestMark.userData.y + Math.sin(now / 170) * 0.035; latestMark.rotation.y = now / 500; }
       if (throwAnim) {
         const p = Math.min(1, (performance.now() - throwAnim.startMs) / throwAnim.durMs);
         const pos = new T.Vector3().lerpVectors(throwAnim.start, throwAnim.end, p);
@@ -1034,11 +1135,10 @@ window.GameApp = (function () {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     if (!spectator && !(window.GameBrawl && GameBrawl.isActive && GameBrawl.isActive())) {
-      camera.fov = tableFov(camera.aspect);
-      camera.position.set(0, 4.35, 3.35);
-      camera.lookAt(0, 1.0, -0.25);
+      setPlayCamera(camera.aspect);
     }
     camera.updateProjectionMatrix();
+    if (view && !(window.GameBrawl && GameBrawl.isActive())) { renderHand(); placeBadges(); }
   }
   function realignView() {
     window.scrollTo(0, 0);
