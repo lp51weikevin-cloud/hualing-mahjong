@@ -757,9 +757,15 @@ window.GameApp = (function () {
   // Let the winning call-out play before the settlement covers the table.
   function showEndSoon() {
     clearTimeout(endHoldTimer);
+    // Just back from a brawl: the final state is still on its way.
+    if (afterBrawl || finaleDue) elEndModal.style.display = 'none';
+    if (afterBrawl) return;
     const left = endHoldUntil - performance.now();
-    if (left <= 0) { showEndModal(); return; }
-    endHoldTimer = setTimeout(() => { if (view && view.phase === 'over' && !GameBrawl.isActive()) showEndModal(); }, left);
+    if (left > 0) { endHoldTimer = setTimeout(() => { if (view && view.phase === 'over' && !GameBrawl.isActive()) showEndSoon(); }, left); return; }
+    if (GameFinale.active()) return;
+    if (!finaleDue) { showEndModal(); return; }
+    finaleDue = false;
+    GameFinale.play(view, () => { if (view && view.phase === 'over' && !GameBrawl.isActive()) showEndModal(); });
   }
 
   function moneyText(n) {
@@ -862,7 +868,11 @@ window.GameApp = (function () {
     const calls = prev ? callsBetween(prev, next) : [];
     if (next.fx && next.fx.type === 'discard') GameAudio.discard();
     if (next.fx && next.fx.type === 'meld') GameAudio.meld();
-    if (calls.some((c) => c.win)) endHoldUntil = performance.now() + 1700;
+    // Announce once per ending; a page that loads into a finished hand goes straight to the ranking.
+    if (next.phase !== 'over') { finaleDue = false; GameFinale.stop(); }
+    else if ((prev && prev.phase !== 'over') || afterBrawl) finaleDue = true;
+    if (next.mode !== 'brawl') afterBrawl = false;
+    if (calls.some((c) => c.win)) endHoldUntil = performance.now() + 1150;
     updateRageHud();
     renderBoard();
     refreshUi();
@@ -871,7 +881,7 @@ window.GameApp = (function () {
   }
 
   /* ---------- 吃碰槓聽胡：every seat gets the same call-out ---------- */
-  let endHoldUntil = 0, endHoldTimer = 0;
+  let endHoldUntil = 0, endHoldTimer = 0, finaleDue = false, afterBrawl = false;
   const CALL = { chi: ['吃', 'chi'], pon: ['碰', 'pon'], minkan: ['槓', 'kan'], ankan: ['暗槓', 'kan'], kakan: ['加槓', 'kan'] };
   function callsBetween(a, b) {
     const out = [];
@@ -957,6 +967,9 @@ window.GameApp = (function () {
   }
 
   function enterBrawl(snap) {
+    GameFinale.stop();
+    finaleDue = false;
+    afterBrawl = true;
     elPlayUi.hidden = true;
     handGroup.visible = false;
     tableModeGroup.visible = false;

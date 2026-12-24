@@ -32,7 +32,7 @@ function loadScript(src) {
 
 (async function () {
   const art = loadSprites().then(() => null, (e) => e);
-  for (const src of ['engine', 'server', 'platform', 'tiles', 'audio', 'assets_plush', 'tile3d', 'characters', 'room', 'viewport', 'brawl', 'director', 'net-room', 'game', 'lobby']) await loadScript('./js/' + src + '.js');
+  for (const src of ['engine', 'server', 'platform', 'tiles', 'audio', 'assets_plush', 'tile3d', 'characters', 'room', 'viewport', 'brawl', 'director', 'net-room', 'finale', 'game', 'lobby']) await loadScript('./js/' + src + '.js');
   const bad = await art;
   if (bad) throw bad;
   $('lobbyError').textContent = '';

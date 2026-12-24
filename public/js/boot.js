@@ -31,6 +31,7 @@ const scripts = [
   '/js/brawl.js',
   '/js/director.js',
   '/js/net.js',
+  '/js/finale.js',
   '/js/game.js',
   '/js/lobby.js',
 ];
