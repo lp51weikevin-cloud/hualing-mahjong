@@ -1,0 +1,1124 @@
+{
+  "pack_name": "花綾麻將亂鬥 2.5D 真絨毛精靈圖包 (v1)",
+  "format": "RGBA WebP (quality 90, RGB edge-bled for zero dark alpha halo)",
+  "canvas_px": [
+    512,
+    576
+  ],
+  "aspect": 0.8889,
+  "blender_version": "4.3.2 Cycles CPU (48 samples + OIDN)",
+  "source_game_cameras": {
+    "table_mode": {
+      "file": "v6_3d_playable/game.js",
+      "camera_pos": [
+        0,
+        4.35,
+        3.35
+      ],
+      "look_at": [
+        0,
+        1.0,
+        -0.25
+      ],
+      "fov_deg": 39.0,
+      "chair_cushion_top_y": 0.64
+    },
+    "brawl_mode": {
+      "file": "v6_3d_playable/brawl.js",
+      "camera_pos": [
+        0,
+        10.2,
+        8.2
+      ],
+      "look_at": [
+        0,
+        0.2,
+        -0.4
+      ],
+      "fov_deg": 45.0,
+      "pitch_deg": 49.3
+    }
+  },
+  "total_sprites": 56,
+  "total_bytes": 918328,
+  "total_mb": 0.876,
+  "characters": {
+    "cat": {
+      "label": "花貓（玩家／南家）",
+      "seat": "south",
+      "role": "player",
+      "table_pitch_deg": 32.0,
+      "table_yaw_deg": -18.0,
+      "facing_on_screen": "front_3q_right",
+      "note": "Standard 32° front-3/4 table perspective for UI/cutscenes/replays",
+      "sprite_count": 14,
+      "total_bytes": 246062,
+      "total_kb": 240.3,
+      "frames": {
+        "table_normal": {
+          "file": "sprites/cat/table_normal.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 18638,
+          "pitch_deg": 32.0,
+          "yaw_deg": -18.0,
+          "fov_deg": 39.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.7381,
+          "bbox_px": [
+            98,
+            185,
+            367,
+            501
+          ],
+          "render_sec": 21.07
+        },
+        "table_hit": {
+          "file": "sprites/cat/table_hit.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 23758,
+          "pitch_deg": 32.0,
+          "yaw_deg": -18.0,
+          "fov_deg": 39.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.7381,
+          "bbox_px": [
+            98,
+            146,
+            380,
+            501
+          ],
+          "render_sec": 21.22
+        },
+        "table_battered": {
+          "file": "sprites/cat/table_battered.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 25836,
+          "pitch_deg": 32.0,
+          "yaw_deg": -18.0,
+          "fov_deg": 39.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.7381,
+          "bbox_px": [
+            98,
+            137,
+            364,
+            501
+          ],
+          "render_sec": 23.91
+        },
+        "brawl_idle_front": {
+          "file": "sprites/cat/brawl_idle_front.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 15294,
+          "pitch_deg": 49.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            117,
+            171,
+            349,
+            407
+          ],
+          "render_sec": 16.22
+        },
+        "brawl_walk_1": {
+          "file": "sprites/cat/brawl_walk_1.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 15996,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            115,
+            128,
+            383,
+            440
+          ],
+          "render_sec": 17.43
+        },
+        "brawl_walk_2": {
+          "file": "sprites/cat/brawl_walk_2.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 15252,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            146,
+            128,
+            338,
+            441
+          ],
+          "render_sec": 16.42
+        },
+        "brawl_walk_3": {
+          "file": "sprites/cat/brawl_walk_3.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 15126,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            163,
+            129,
+            341,
+            455
+          ],
+          "render_sec": 16.46
+        },
+        "brawl_walk_4": {
+          "file": "sprites/cat/brawl_walk_4.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 14712,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            147,
+            129,
+            333,
+            441
+          ],
+          "render_sec": 16.31
+        },
+        "brawl_walk_back_1": {
+          "file": "sprites/cat/brawl_walk_back_1.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 14556,
+          "pitch_deg": 49.3,
+          "yaw_deg": 180.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            165,
+            164,
+            397,
+            427
+          ],
+          "render_sec": 16.64
+        },
+        "brawl_walk_back_2": {
+          "file": "sprites/cat/brawl_walk_back_2.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 13518,
+          "pitch_deg": 49.3,
+          "yaw_deg": 180.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            166,
+            168,
+            384,
+            407
+          ],
+          "render_sec": 16.56
+        },
+        "brawl_throw_windup": {
+          "file": "sprites/cat/brawl_throw_windup.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 17770,
+          "pitch_deg": 49.3,
+          "yaw_deg": -25.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            112,
+            145,
+            420,
+            434
+          ],
+          "render_sec": 18.64,
+          "hand_anchor_x": 0.7595,
+          "hand_anchor_y": 0.4705
+        },
+        "brawl_throw_release": {
+          "file": "sprites/cat/brawl_throw_release.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 17632,
+          "pitch_deg": 49.3,
+          "yaw_deg": -25.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            147,
+            125,
+            411,
+            441
+          ],
+          "render_sec": 18.57,
+          "hand_anchor_x": 0.7528,
+          "hand_anchor_y": 0.424
+        },
+        "brawl_hit": {
+          "file": "sprites/cat/brawl_hit.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 17902,
+          "pitch_deg": 49.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            123,
+            188,
+            368,
+            448
+          ],
+          "render_sec": 15.92
+        },
+        "brawl_battered": {
+          "file": "sprites/cat/brawl_battered.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 20072,
+          "pitch_deg": 49.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            123,
+            182,
+            347,
+            448
+          ],
+          "render_sec": 19.27
+        }
+      }
+    },
+    "fox": {
+      "label": "小狐（左家／西家）",
+      "seat": "west",
+      "role": "left_opponent",
+      "table_pitch_deg": 39.9,
+      "table_yaw_deg": -52.7,
+      "facing_on_screen": "right_toward_table",
+      "sprite_count": 14,
+      "total_bytes": 255722,
+      "total_kb": 249.7,
+      "frames": {
+        "table_normal": {
+          "file": "sprites/fox/table_normal.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 18002,
+          "pitch_deg": 39.9,
+          "yaw_deg": -52.7,
+          "fov_deg": 39.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.7041,
+          "bbox_px": [
+            114,
+            157,
+            371,
+            496
+          ],
+          "render_sec": 22.47
+        },
+        "table_hit": {
+          "file": "sprites/fox/table_hit.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 22386,
+          "pitch_deg": 39.9,
+          "yaw_deg": -52.7,
+          "fov_deg": 39.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.7041,
+          "bbox_px": [
+            113,
+            119,
+            375,
+            489
+          ],
+          "render_sec": 23.25
+        },
+        "table_battered": {
+          "file": "sprites/fox/table_battered.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 21054,
+          "pitch_deg": 39.9,
+          "yaw_deg": -52.7,
+          "fov_deg": 39.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.7041,
+          "bbox_px": [
+            114,
+            136,
+            371,
+            496
+          ],
+          "render_sec": 23.89
+        },
+        "brawl_idle_front": {
+          "file": "sprites/fox/brawl_idle_front.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 16436,
+          "pitch_deg": 49.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            103,
+            155,
+            351,
+            407
+          ],
+          "render_sec": 19.32
+        },
+        "brawl_walk_1": {
+          "file": "sprites/fox/brawl_walk_1.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 17406,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            98,
+            106,
+            384,
+            441
+          ],
+          "render_sec": 20.97
+        },
+        "brawl_walk_2": {
+          "file": "sprites/fox/brawl_walk_2.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 16672,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            118,
+            106,
+            339,
+            453
+          ],
+          "render_sec": 20.19
+        },
+        "brawl_walk_3": {
+          "file": "sprites/fox/brawl_walk_3.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 16602,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            136,
+            107,
+            341,
+            464
+          ],
+          "render_sec": 19.96
+        },
+        "brawl_walk_4": {
+          "file": "sprites/fox/brawl_walk_4.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 16802,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            118,
+            107,
+            335,
+            453
+          ],
+          "render_sec": 20.04
+        },
+        "brawl_walk_back_1": {
+          "file": "sprites/fox/brawl_walk_back_1.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 17092,
+          "pitch_deg": 49.3,
+          "yaw_deg": 180.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            163,
+            143,
+            415,
+            450
+          ],
+          "render_sec": 21.25
+        },
+        "brawl_walk_back_2": {
+          "file": "sprites/fox/brawl_walk_back_2.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 16324,
+          "pitch_deg": 49.3,
+          "yaw_deg": 180.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            170,
+            148,
+            399,
+            419
+          ],
+          "render_sec": 19.72
+        },
+        "brawl_throw_windup": {
+          "file": "sprites/fox/brawl_throw_windup.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 18888,
+          "pitch_deg": 49.3,
+          "yaw_deg": -25.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            97,
+            127,
+            422,
+            434
+          ],
+          "render_sec": 21.6,
+          "hand_anchor_x": 0.7607,
+          "hand_anchor_y": 0.4691
+        },
+        "brawl_throw_release": {
+          "file": "sprites/fox/brawl_throw_release.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 18812,
+          "pitch_deg": 49.3,
+          "yaw_deg": -25.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            120,
+            105,
+            412,
+            441
+          ],
+          "render_sec": 21.61,
+          "hand_anchor_x": 0.7532,
+          "hand_anchor_y": 0.4212
+        },
+        "brawl_hit": {
+          "file": "sprites/fox/brawl_hit.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 21514,
+          "pitch_deg": 49.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            108,
+            167,
+            397,
+            448
+          ],
+          "render_sec": 20.76
+        },
+        "brawl_battered": {
+          "file": "sprites/fox/brawl_battered.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 17732,
+          "pitch_deg": 49.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            110,
+            181,
+            345,
+            448
+          ],
+          "render_sec": 19.03
+        }
+      }
+    },
+    "bear": {
+      "label": "棕熊（對家／北家）",
+      "seat": "north",
+      "role": "top_opponent",
+      "table_pitch_deg": 31.3,
+      "table_yaw_deg": 0.0,
+      "facing_on_screen": "straight_front",
+      "sprite_count": 14,
+      "total_bytes": 241896,
+      "total_kb": 236.2,
+      "frames": {
+        "table_normal": {
+          "file": "sprites/bear/table_normal.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 21164,
+          "pitch_deg": 31.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 39.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.7359,
+          "bbox_px": [
+            126,
+            192,
+            386,
+            503
+          ],
+          "render_sec": 24.19
+        },
+        "table_hit": {
+          "file": "sprites/bear/table_hit.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 25534,
+          "pitch_deg": 31.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 39.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.7359,
+          "bbox_px": [
+            133,
+            149,
+            424,
+            506
+          ],
+          "render_sec": 24.99
+        },
+        "table_battered": {
+          "file": "sprites/bear/table_battered.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 23136,
+          "pitch_deg": 31.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 39.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.7359,
+          "bbox_px": [
+            134,
+            161,
+            368,
+            503
+          ],
+          "render_sec": 25.8
+        },
+        "brawl_idle_front": {
+          "file": "sprites/bear/brawl_idle_front.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 16224,
+          "pitch_deg": 49.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            146,
+            160,
+            365,
+            413
+          ],
+          "render_sec": 19.67
+        },
+        "brawl_walk_1": {
+          "file": "sprites/bear/brawl_walk_1.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 16208,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            150,
+            124,
+            397,
+            451
+          ],
+          "render_sec": 18.97
+        },
+        "brawl_walk_2": {
+          "file": "sprites/bear/brawl_walk_2.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 13606,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            170,
+            126,
+            351,
+            444
+          ],
+          "render_sec": 17.19
+        },
+        "brawl_walk_3": {
+          "file": "sprites/bear/brawl_walk_3.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 14754,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            164,
+            124,
+            347,
+            428
+          ],
+          "render_sec": 17.54
+        },
+        "brawl_walk_4": {
+          "file": "sprites/bear/brawl_walk_4.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 13626,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            171,
+            127,
+            341,
+            441
+          ],
+          "render_sec": 15.88
+        },
+        "brawl_walk_back_1": {
+          "file": "sprites/bear/brawl_walk_back_1.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 14306,
+          "pitch_deg": 49.3,
+          "yaw_deg": 180.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            154,
+            166,
+            352,
+            427
+          ],
+          "render_sec": 17.38
+        },
+        "brawl_walk_back_2": {
+          "file": "sprites/bear/brawl_walk_back_2.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 14180,
+          "pitch_deg": 49.3,
+          "yaw_deg": 180.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            159,
+            167,
+            356,
+            426
+          ],
+          "render_sec": 17.72
+        },
+        "brawl_throw_windup": {
+          "file": "sprites/bear/brawl_throw_windup.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 16118,
+          "pitch_deg": 49.3,
+          "yaw_deg": -25.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            162,
+            153,
+            409,
+            436
+          ],
+          "render_sec": 19.0,
+          "hand_anchor_x": 0.5642,
+          "hand_anchor_y": 0.3815
+        },
+        "brawl_throw_release": {
+          "file": "sprites/bear/brawl_throw_release.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 16982,
+          "pitch_deg": 49.3,
+          "yaw_deg": -25.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            146,
+            124,
+            390,
+            446
+          ],
+          "render_sec": 19.13,
+          "hand_anchor_x": 0.5942,
+          "hand_anchor_y": 0.5602
+        },
+        "brawl_hit": {
+          "file": "sprites/bear/brawl_hit.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 19272,
+          "pitch_deg": 49.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            151,
+            173,
+            408,
+            464
+          ],
+          "render_sec": 19.53
+        },
+        "brawl_battered": {
+          "file": "sprites/bear/brawl_battered.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 16786,
+          "pitch_deg": 49.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            144,
+            201,
+            354,
+            462
+          ],
+          "render_sec": 18.03
+        }
+      }
+    },
+    "rabbit": {
+      "label": "白兔（右家／東家）",
+      "seat": "east",
+      "role": "right_opponent",
+      "table_pitch_deg": 39.9,
+      "table_yaw_deg": 52.7,
+      "facing_on_screen": "left_toward_table",
+      "sprite_count": 14,
+      "total_bytes": 174648,
+      "total_kb": 170.6,
+      "frames": {
+        "table_normal": {
+          "file": "sprites/rabbit/table_normal.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 13276,
+          "pitch_deg": 39.9,
+          "yaw_deg": 52.7,
+          "fov_deg": 39.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.7003,
+          "bbox_px": [
+            92,
+            198,
+            362,
+            518
+          ],
+          "render_sec": 24.66
+        },
+        "table_hit": {
+          "file": "sprites/rabbit/table_hit.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 17632,
+          "pitch_deg": 39.9,
+          "yaw_deg": 52.7,
+          "fov_deg": 39.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.7003,
+          "bbox_px": [
+            92,
+            118,
+            330,
+            518
+          ],
+          "render_sec": 25.18
+        },
+        "table_battered": {
+          "file": "sprites/rabbit/table_battered.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 17100,
+          "pitch_deg": 39.9,
+          "yaw_deg": 52.7,
+          "fov_deg": 39.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.7003,
+          "bbox_px": [
+            92,
+            176,
+            365,
+            518
+          ],
+          "render_sec": 26.28
+        },
+        "brawl_idle_front": {
+          "file": "sprites/rabbit/brawl_idle_front.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 12774,
+          "pitch_deg": 49.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            119,
+            135,
+            391,
+            415
+          ],
+          "render_sec": 23.21
+        },
+        "brawl_walk_1": {
+          "file": "sprites/rabbit/brawl_walk_1.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 9158,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            118,
+            104,
+            368,
+            455
+          ],
+          "render_sec": 21.28
+        },
+        "brawl_walk_2": {
+          "file": "sprites/rabbit/brawl_walk_2.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 7268,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            144,
+            106,
+            328,
+            443
+          ],
+          "render_sec": 18.54
+        },
+        "brawl_walk_3": {
+          "file": "sprites/rabbit/brawl_walk_3.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 8896,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            124,
+            101,
+            367,
+            417
+          ],
+          "render_sec": 19.98
+        },
+        "brawl_walk_4": {
+          "file": "sprites/rabbit/brawl_walk_4.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 7172,
+          "pitch_deg": 49.3,
+          "yaw_deg": -58.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            145,
+            106,
+            330,
+            439
+          ],
+          "render_sec": 18.44
+        },
+        "brawl_walk_back_1": {
+          "file": "sprites/rabbit/brawl_walk_back_1.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 11710,
+          "pitch_deg": 49.3,
+          "yaw_deg": 180.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            116,
+            144,
+            402,
+            416
+          ],
+          "render_sec": 24.72
+        },
+        "brawl_walk_back_2": {
+          "file": "sprites/rabbit/brawl_walk_back_2.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 11864,
+          "pitch_deg": 49.3,
+          "yaw_deg": 180.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            112,
+            144,
+            398,
+            416
+          ],
+          "render_sec": 24.48
+        },
+        "brawl_throw_windup": {
+          "file": "sprites/rabbit/brawl_throw_windup.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 13662,
+          "pitch_deg": 49.3,
+          "yaw_deg": -25.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            89,
+            99,
+            474,
+            455
+          ],
+          "render_sec": 24.37,
+          "hand_anchor_x": 0.8462,
+          "hand_anchor_y": 0.329
+        },
+        "brawl_throw_release": {
+          "file": "sprites/rabbit/brawl_throw_release.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 12456,
+          "pitch_deg": 49.3,
+          "yaw_deg": -25.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            146,
+            123,
+            447,
+            465
+          ],
+          "render_sec": 24.49,
+          "hand_anchor_x": 0.8111,
+          "hand_anchor_y": 0.4378
+        },
+        "brawl_hit": {
+          "file": "sprites/rabbit/brawl_hit.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 15732,
+          "pitch_deg": 49.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            106,
+            166,
+            341,
+            502
+          ],
+          "render_sec": 22.19
+        },
+        "brawl_battered": {
+          "file": "sprites/rabbit/brawl_battered.webp",
+          "width": 512,
+          "height": 576,
+          "bytes": 15948,
+          "pitch_deg": 49.3,
+          "yaw_deg": 0.0,
+          "fov_deg": 45.0,
+          "anchor_x": 0.5,
+          "anchor_y": 0.6572,
+          "bbox_px": [
+            134,
+            201,
+            378,
+            502
+          ],
+          "render_sec": 23.74
+        }
+      }
+    }
+  }
+}

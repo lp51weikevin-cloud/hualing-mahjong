@@ -1,0 +1,1121 @@
+/* Multiplayer table view. Each client sees itself at the bottom. */
+window.GameApp = (function () {
+  'use strict';
+  const T = THREE;
+  const E = window.MahjongEngine;
+  const headless = !!navigator.webdriver;
+
+  let renderer = null;
+  function ensureRenderer() {
+    if (renderer) return renderer;
+    renderer = new T.WebGLRenderer({ antialias: !headless, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(headless ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(GameViewport.width(), GameViewport.height(), false);
+    renderer.shadowMap.enabled = !headless;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.outputColorSpace = T.SRGBColorSpace;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.96;
+    document.getElementById('stage').appendChild(renderer.domElement);
+    renderer.domElement.addEventListener('pointerdown', onPointer);
+    return renderer;
+  }
+
+  const scene = new T.Scene();
+  scene.background = new T.Color('#0b0a14');
+  const camera = new T.PerspectiveCamera(39, GameViewport.width() / GameViewport.height(), 0.1, 100);
+
+  const tableModeGroup = new T.Group();
+  scene.add(tableModeGroup);
+  const dynamicTilesGroup = new T.Group();
+  tableModeGroup.add(dynamicTilesGroup);
+  const fxGroup = new T.Group();
+  tableModeGroup.add(fxGroup);
+
+  let tableTopY = 0.96;
+  let centerIndicator = null;
+  const chairs = [null, null, null, null];
+  const oppChars = {};
+  let handMeshes = [];
+  let claimFx = null;
+  let claimFxTime = 0;
+  let booted = false;
+  let view = null;
+  let mySeat = 0;
+  let selectedIdx = -1;
+  let peekMode = false;
+  let awaitingDrawReveal = false;
+  let lastDrawnKey = '';
+  let throwAnim = null;
+  let toastTimer = null;
+  let peekHideTimer = null;
+  const bubbleTimers = {};
+
+  const SEATF = {
+    0: { o: [0, 1], r: [1, 0], yaw: 0 },
+    1: { o: [1, 0], r: [0, -1], yaw: Math.PI / 2 },
+    2: { o: [0, -1], r: [-1, 0], yaw: Math.PI },
+    3: { o: [-1, 0], r: [0, 1], yaw: -Math.PI / 2 },
+  };
+  const KIND_DEPTH = {
+    cat: { front: 0.7385, back: 0.5468 },
+    fox: { front: 0.7385, back: 0.704 },
+    bear: { front: 0.7547, back: 0.6218 },
+    rabbit: { front: 1.0984, back: 0.5952 },
+  };
+  const SEAT_Y = 0.64;
+  const TABLE_EDGE = 1.72;
+  const SEAT_RY = [Math.PI, -Math.PI / 2, 0, Math.PI / 2];
+  const SEAT_DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+  // Player close camera stays fixed. Side seats keep a slight far-side offset so
+  // those faces remain in frame, while every chair still sits under its character.
+  const PLAY_SIDE = {
+    1: { scale: 0.78, z: -1.18 },
+    2: { scale: 1.0 },
+    3: { scale: 0.88, z: -1.02 },
+  };
+  const VIS_POS = {
+    0: { pos: [0, SEAT_Y, 2.55], ry: Math.PI, scale: 1.0 },
+    1: { pos: [2.62, SEAT_Y, 0], ry: -Math.PI / 2, scale: 0.94 },
+    2: { pos: [0, SEAT_Y, -2.55], ry: 0, scale: 1.0 },
+    3: { pos: [-2.62, SEAT_Y, 0], ry: Math.PI / 2, scale: 0.94 },
+  };
+  const PLAY_POS = {
+    1: { pos: [2.50, SEAT_Y, -1.18], ry: -Math.PI / 2, scale: 0.78 },
+    2: { pos: [0, SEAT_Y, -2.55], ry: 0, scale: 1.0 },
+    3: { pos: [-2.50, SEAT_Y, -1.02], ry: Math.PI / 2, scale: 0.88 },
+  };
+
+  function seatLayout(vis, kind) {
+    const play = !spectator;
+    const side = play ? PLAY_SIDE[vis] : null;
+    const scale = side ? side.scale : ((vis === 1 || vis === 3) ? 0.94 : 1);
+    const depth = KIND_DEPTH[kind] || KIND_DEPTH.cat;
+    const front = depth.front * scale;
+    const back = depth.back * scale;
+    const dist = TABLE_EDGE + front + 0.06;
+    const chairDist = dist + Math.max(0.20, back - 0.22);
+    const dir = SEAT_DIR[vis] || SEAT_DIR[0];
+    let x = dir[0] * dist;
+    let z = dir[1] * dist;
+    if (side && side.z != null) z = side.z;
+    const outward = chairDist - dist;
+    return {
+      pos: [x, SEAT_Y, z],
+      ry: SEAT_RY[vis],
+      scale,
+      chair: [x + dir[0] * outward, 0, z + dir[1] * outward],
+      chairRy: SEAT_RY[vis],
+    };
+  }
+
+  function spriteSeat(vis, kind) {
+    const slot = seatLayout(vis, kind);
+    const dir = SEAT_DIR[vis] || SEAT_DIR[0];
+    const sideSeat = vis === 1 || vis === 3;
+    const seatIn = spectator ? (sideSeat ? 0.28 : 0.22) : (sideSeat ? 0.58 : 0.34);
+    return {
+      slot,
+      dir,
+      x: slot.chair[0] - dir[0] * seatIn,
+      z: slot.chair[2] - dir[1] * seatIn,
+    };
+  }
+
+  function layoutChairs() {
+    for (let vis = 0; vis < 4; vis++) {
+      const ch = chairs[vis];
+      if (!ch) continue;
+      const abs = view ? absOf(vis) : vis;
+      const kind = view && view.players[abs] ? view.players[abs].kind : 'cat';
+      const seat = spriteSeat(vis, kind);
+      // Pull the chair back along the seat ray so the tilted billboard clears the cushion and backrest.
+      const chairBack = 0.36;
+      ch.position.set(seat.x + seat.dir[0] * chairBack, 0, seat.z + seat.dir[1] * chairBack);
+      ch.rotation.y = seat.slot.chairRy;
+      ch.visible = spectator || vis !== 0;
+      ch.traverse((obj) => { if (obj.isMesh) obj.renderOrder = 0; });
+    }
+  }
+
+  let spectator = false;
+  function visOf(abs) { return spectator ? abs : (abs - mySeat + 4) % 4; }
+  function absOf(vis) { return spectator ? vis : (vis + mySeat) % 4; }
+  function seatPos(sf, along, out) {
+    return [sf.r[0] * along + sf.o[0] * out, sf.r[1] * along + sf.o[1] * out];
+  }
+
+  const elPlayUi = document.getElementById('playUi');
+  const elTitleSub = document.getElementById('titleSub');
+  const elStatus = document.getElementById('statusPill');
+  const elActionBar = document.getElementById('actionBar');
+  const elPeekBanner = document.getElementById('peekBanner');
+  const elPeekPanel = document.getElementById('peekPanel');
+  const elToast = document.getElementById('toastPill');
+  const elBtnFlip = document.getElementById('btnFlip');
+  const elBtnPeek = document.getElementById('btnPeek');
+  const elBtnDraw = document.getElementById('btnDraw');
+  const elBtnDiscard = document.getElementById('btnDiscard');
+  const elEndModal = document.getElementById('endModal');
+  const elEndBody = document.getElementById('endBody');
+  const elPlayerInjury = document.getElementById('playerInjury');
+
+  function tableAspect() {
+    const w = GameViewport.width();
+    const h = Math.max(1, GameViewport.height());
+    return w / h;
+  }
+  function tableFov(aspect) {
+    if (!(aspect > 1.4)) return 39;
+    return Math.min(46, 39 + (aspect - 1.4) * 11);
+  }
+  function resetPlayCamera() {
+    if (spectator) {
+      camera.fov = 48;
+      camera.position.set(0, 10.4, 0.15);
+      camera.lookAt(0, 0.35, 0);
+    } else {
+      camera.position.set(0, 4.35, 3.35);
+      camera.lookAt(0, 1.0, -0.25);
+      camera.fov = tableFov(tableAspect());
+    }
+    camera.aspect = tableAspect();
+    camera.updateProjectionMatrix();
+  }
+
+  function initScene() {
+    ensureRenderer();
+    GameRoom.init(scene, renderer);
+    const table = GameRoom.makeTable();
+    tableModeGroup.add(table);
+    tableTopY = table.userData.top;
+    for (let vis = 0; vis < 4; vis++) {
+      const ch = GameRoom.makeChair();
+      chairs[vis] = ch;
+      tableModeGroup.add(ch);
+    }
+    layoutChairs();
+    tableModeGroup.add(GameRoom.makeTeaCups(tableTopY));
+    centerIndicator = GameRoom.makeCenterIndicator(tableTopY);
+    tableModeGroup.add(centerIndicator);
+    resetPlayCamera();
+  }
+
+  function showToast(msg, dur) {
+    elToast.textContent = msg;
+    elToast.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { elToast.style.display = 'none'; }, dur || 2000);
+  }
+
+  function showBubble(vis, text, dur) {
+    const el = document.getElementById('bub' + vis);
+    if (!el) return;
+    el.textContent = text;
+    el.style.display = 'block';
+    clearTimeout(bubbleTimers[vis]);
+    bubbleTimers[vis] = setTimeout(() => { el.style.display = 'none'; }, dur || 1800);
+  }
+
+  function clearGroup(g) {
+    while (g.children.length) g.remove(g.children[0]);
+  }
+
+  function layFlat(tileId, yaw, scale) {
+    const g = new T.Group();
+    const id = tileId < 0 ? 0 : tileId;
+    const d = GameTiles3D.createTile(id, tileId < 0 ? { yellowSides: true } : {});
+    d.rotation.x = tileId < 0 ? Math.PI / 2 : -Math.PI / 2;
+    d.scale.setScalar(scale);
+    g.add(d);
+    g.rotation.y = yaw;
+    return g;
+  }
+
+  function rebuildOpponents() {
+    Object.keys(oppChars).forEach((k) => {
+      tableModeGroup.remove(oppChars[k].obj);
+      delete oppChars[k];
+    });
+    if (!view) return;
+    layoutChairs();
+    const visFrom = spectator ? 0 : 1;
+    for (let vis = visFrom; vis <= 3; vis++) {
+      const abs = absOf(vis);
+      const p = view.players[abs];
+      const seat = spriteSeat(vis, p.kind);
+      const slot = seat.slot;
+      const obj = GameChars.createCharacter(p.kind, { seatIdx: abs, mode: 'table', scale: 1 });
+      obj.position.set(seat.x, 0.64, seat.z);
+      obj.rotation.y = 0;
+      obj.scale.setScalar(spectator ? slot.scale : 1);
+      if (obj.userData.shadow && !obj.userData.sprite25d) obj.userData.shadow.position.y = 0.012 - slot.pos[1];
+      tableModeGroup.add(obj);
+      GameChars.setInjury(obj, p.injury || 0);
+      oppChars[abs] = { obj, vis, basePos: obj.position.clone() };
+      const badge = document.getElementById('rageBadge' + vis);
+      const nameEl = document.getElementById('rageName' + vis);
+      if (nameEl) nameEl.textContent = (p.nickname || p.charName) + '怒氣';
+      if (badge) {
+        badge.dataset.seat = String(abs);
+        badge.hidden = false;
+      }
+    }
+  }
+
+  function updateRageHud() {
+    if (!view) return;
+    const rageFrom = spectator ? 0 : 1;
+    for (let vis = rageFrom; vis <= 3; vis++) {
+      const p = view.players[absOf(vis)];
+      const v = Math.min(100, Math.max(0, Math.round(p.anger || 0)));
+      const fill = document.getElementById('rageFill' + vis);
+      const val = document.getElementById('rageVal' + vis);
+      if (fill) {
+        fill.style.width = v + '%';
+        fill.style.background = v >= 75 ? 'linear-gradient(90deg,#ff6b4a,#d92018)' : (v >= 40 ? 'linear-gradient(90deg,#f5b942,#e06d1b)' : 'linear-gradient(90deg,#7cc96b,#45a149)');
+      }
+      if (val) val.textContent = v + '%';
+      const badge = document.getElementById('rageBadge' + vis);
+      if (badge) badge.classList.toggle('hot', v >= 75);
+      const seated = oppChars[absOf(vis)];
+      if (seated) seated.obj.userData.anger = v;
+      if (badge) {
+        let face = badge.querySelector('.rageFace');
+        if (!face) {
+          face = document.createElement('img');
+          face.className = 'rageFace';
+          face.alt = '';
+          badge.insertBefore(face, badge.firstChild);
+        }
+        const oc = oppChars[p.seat];
+        const pose = (oc && oc.obj.userData.pose) || ((p.injury | 0) > 0 ? 'battered' : 'normal');
+        const src = GameChars.spriteUrl(p.kind, pose);
+        if (face.getAttribute('src') !== src) face.src = src;
+      }
+    }
+  }
+
+  function myHand() {
+    if (!view) return [];
+    return (view.players[mySeat].hand || []).slice();
+  }
+
+  function visibleHand() {
+    const raw = myHand();
+    if (awaitingDrawReveal && view.turn === mySeat && view.drawn != null) {
+      const idx = raw.lastIndexOf(view.drawn);
+      if (idx >= 0) raw.splice(idx, 1);
+      return { base: E.sortTiles(raw), drawn: null };
+    }
+    if (view.turn === mySeat && view.phase === 'discard' && view.drawn != null) {
+      const idx = raw.lastIndexOf(view.drawn);
+      if (idx >= 0) {
+        const d = raw.splice(idx, 1)[0];
+        return { base: E.sortTiles(raw), drawn: d };
+      }
+    }
+    return { base: E.sortTiles(raw), drawn: null };
+  }
+
+  const CLAIM_RING_TEX = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.strokeStyle = '#ff5a1f'; g.lineWidth = 20;
+    g.beginPath(); g.arc(128, 128, 96, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = '#ffe36a'; g.lineWidth = 8;
+    g.beginPath(); g.arc(128, 128, 96, 0, Math.PI * 2); g.stroke();
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+  })();
+
+  function claimContext() {
+    if (!view || !view.claim) return null;
+    const t = view.claim.tile;
+    const hand = new Set();
+    const opts = view.claim.options || {};
+    if (opts.pon || opts.kan) hand.add(t);
+    if (opts.chi) opts.chi.forEach((cb) => cb.forEach((x) => hand.add(x)));
+    return { from: view.claim.from, tile: t, handTiles: hand };
+  }
+
+  function renderBoard() {
+    clearGroup(dynamicTilesGroup);
+    handMeshes = [];
+    claimFx = null;
+    if (!view) return;
+    const claimCtx = claimContext();
+    const fx = claimCtx ? { rings: [], handOutlines: [] } : null;
+    const TW = GameTiles3D.TW, TH = GameTiles3D.TH, TD = GameTiles3D.TD;
+
+    const WS = 0.68;
+    const gap = (TW + 0.012) * WS;
+    const W_IN = 1.12 + (1 - WS) * TD / 2 + 0.05;
+    const W_OUT = W_IN + (TD + 0.01) * WS;
+    const remRatio = Math.max(0.25, Math.min(1, view.wallRemaining / 64));
+    const stacks = Math.max(3, Math.round(8 * remRatio));
+    for (let i = 0; i < stacks; i++) {
+      const o = (i - (stacks - 1) / 2) * gap;
+      for (const wc of [W_IN, W_OUT]) {
+        const b = GameTiles3D.createTile(0, { yellowSides: true }); b.scale.setScalar(WS); b.position.set(o, tableTopY + TH * WS / 2, -wc); b.rotation.y = Math.PI; dynamicTilesGroup.add(b);
+        const l = GameTiles3D.createTile(0, { yellowSides: true }); l.scale.setScalar(WS); l.position.set(-wc, tableTopY + TH * WS / 2, o); l.rotation.y = -Math.PI / 2; dynamicTilesGroup.add(l);
+        const r = GameTiles3D.createTile(0, { yellowSides: true }); r.scale.setScalar(WS); r.position.set(wc, tableTopY + TH * WS / 2, o); r.rotation.y = Math.PI / 2; dynamicTilesGroup.add(r);
+        if (spectator) {
+          const n = GameTiles3D.createTile(0, { yellowSides: true }); n.scale.setScalar(WS); n.position.set(o, tableTopY + TH * WS / 2, wc); n.rotation.y = 0; dynamicTilesGroup.add(n);
+        }
+      }
+    }
+
+    const faceDownSeats = spectator ? [0, 1, 2, 3] : [absOf(2)];
+    faceDownSeats.forEach((abs) => {
+      const vis = visOf(abs);
+      const opp2N = view.players[abs].handCount;
+      const sf = SEATF[vis], s = 0.42, out = 1.56, g = TW * s + 0.006;
+      for (let i = 0; i < opp2N; i++) {
+        const along = (i - (opp2N - 1) / 2) * g;
+        const [x, z] = seatPos(sf, along, out);
+        const h = GameTiles3D.createTile(0, { yellowSides: true });
+        h.scale.setScalar(s);
+        h.rotation.y = Math.atan2(-sf.o[0], -sf.o[1]);
+        h.position.set(x, tableTopY + TH * s / 2, z);
+        dynamicTilesGroup.add(h);
+      }
+    });
+
+    const RIV_S = 0.58, RIV_OUT = 1.0, SIDE_S = 0.70, SIDE_OUT = 1.12;
+    for (let abs = 0; abs < 4; abs++) {
+      const vis = visOf(abs);
+      const sf = SEATF[vis];
+      const side = vis === 1 || vis === 3;
+      const S = side ? SIDE_S : RIV_S;
+      const rTW = TW * S + 0.006, rTH = TH * S + 0.006;
+      const ROUT = side ? SIDE_OUT : RIV_OUT;
+      const visibleDiscards = view.players[abs].discards.filter((d) => !d.claimed);
+      visibleDiscards.forEach((dObj, i) => {
+        const row = Math.floor(i / 6), col = i % 6;
+        const along = (col - 2.5) * rTW;
+        const out = ROUT - rTH / 2 - row * rTH;
+        const [x, z] = seatPos(sf, along, out);
+        const d = layFlat(dObj.tile, sf.yaw, S);
+        d.position.set(x, tableTopY + TD * S / 2, z);
+        dynamicTilesGroup.add(d);
+        if (fx && claimCtx.from === abs && i === visibleDiscards.length - 1) {
+          d.position.y += 0.045;
+          const ring = new T.Mesh(
+            new T.PlaneGeometry(TW * S * 2.5, TW * S * 2.5),
+            new T.MeshBasicMaterial({ map: CLAIM_RING_TEX, transparent: true, depthWrite: false, depthTest: false })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(x, tableTopY + 0.012, z);
+          ring.renderOrder = 20;
+          dynamicTilesGroup.add(ring);
+          fx.rings.push(ring);
+        }
+      });
+    }
+
+    for (let abs = 0; abs < 4; abs++) {
+      const fl = view.players[abs].flowers;
+      if (!fl.length) continue;
+      const sf = SEATF[visOf(abs)];
+      const s = RIV_S * 0.85;
+      fl.forEach((t, i) => {
+        const row = Math.floor(i / 4), col = i % 4;
+        const [x, z] = seatPos(sf, 0.78 + col * (TW * s + 0.005), RIV_OUT - TH * s / 2 - row * (TH * s + 0.005));
+        const d = layFlat(t, sf.yaw, s);
+        d.position.set(x, tableTopY + TD * s / 2, z);
+        dynamicTilesGroup.add(d);
+      });
+    }
+
+    for (let abs = 0; abs < 4; abs++) {
+      const melds = view.players[abs].melds;
+      if (!melds.length) continue;
+      const vis = visOf(abs);
+      const sf = SEATF[vis];
+      const s = vis === 0 ? 0.45 : 0.50;
+      const out = vis === 0 ? 1.07 : 1.42;
+      let along = vis === 0 ? -1.28 : -0.95;
+      melds.forEach((m) => {
+        m.tiles.forEach((t) => {
+          const [x, z] = seatPos(sf, along, out);
+          const d = layFlat(t, sf.yaw, s);
+          d.position.set(x, tableTopY + TD * s / 2, z);
+          dynamicTilesGroup.add(d);
+          along += TW * s + 0.005;
+        });
+        along += 0.035;
+      });
+    }
+
+    const { base, drawn } = spectator ? { base: [], drawn: null } : visibleHand();
+    const allHand = drawn != null ? base.concat([drawn]) : base.slice();
+    if (selectedIdx >= allHand.length) selectedIdx = -1;
+    const hs = 0.575, hg = TW * hs + 0.008, hz = 1.36;
+    const drawnGap = drawn != null ? 0.06 : 0;
+    const hTotal = base.length * hg + drawnGap + (drawn != null ? TW * hs : 0);
+    const hx0 = -hTotal / 2;
+    const HTILT = 50 * Math.PI / 180;
+    const hHalfY = (TH * hs / 2) * Math.cos(HTILT) + (TD * hs / 2) * Math.sin(HTILT);
+    allHand.forEach((t, i) => {
+      const isDrawnSlot = drawn != null && i === allHand.length - 1;
+      const xPos = isDrawnSlot ? (hx0 + base.length * hg + 0.06 + TW * hs / 2) : (hx0 + TW * hs / 2 + i * hg);
+      const h = GameTiles3D.createTile(t);
+      h.scale.setScalar(hs);
+      const claimMatch = !!(claimCtx && claimCtx.handTiles.has(t));
+      const lift = (i === selectedIdx) ? 0.078 : (claimMatch ? 0.05 : 0);
+      h.rotation.x = -HTILT;
+      h.position.set(xPos, tableTopY + hHalfY + lift, hz + (lift ? 0.012 : 0));
+      h.userData.handIdx = i;
+      h.userData.tileId = t;
+      h.traverse((c) => {
+        if (c.isMesh) {
+          c.userData.handIdx = i;
+          c.userData.tileId = t;
+          handMeshes.push(c);
+        }
+      });
+      dynamicTilesGroup.add(h);
+      if (claimMatch) {
+        const ol = new T.Mesh(
+          new T.PlaneGeometry(TW * 1.2, TH * 1.16),
+          new T.MeshBasicMaterial({ color: '#ffb52a', transparent: true, opacity: 0.35, depthWrite: false })
+        );
+        ol.position.set(0, 0, TD * 0.5 + 0.02);
+        h.add(ol);
+      }
+    });
+
+    if (centerIndicator) centerIndicator.userData.update(E.WIND_NAMES[view.roundWind], view.wallRemaining);
+    const me = view.players[mySeat];
+    if (spectator) {
+      elTitleSub.textContent = '電視轉播 · ' + E.WIND_NAMES[view.roundWind] + '風局 · 剩 ' + view.wallRemaining + ' 張';
+      elPlayerInjury.style.display = 'none';
+    } else {
+      elTitleSub.textContent = E.WIND_NAMES[view.roundWind] + '風局 · 剩 ' + view.wallRemaining + ' 張 · 資產 ' + assetText(view.assets ? view.assets[mySeat] : 5000);
+      drawInjuryBadge(me);
+    }
+    if (fx) claimFx = fx;
+    tableModeGroup.updateMatrixWorld(true);
+  }
+
+  function drawInjuryBadge(me) {
+    const lvl = me.injury | 0;
+    if (lvl <= 0) { elPlayerInjury.style.display = 'none'; return; }
+    const cv = elPlayerInjury.querySelector('canvas');
+    const g = cv.getContext('2d');
+    const src = GameChars.spriteUrl(me.kind, 'battered');
+    const img = new Image();
+    const paint = () => {
+      g.clearRect(0, 0, cv.width, cv.height);
+      if (img.naturalWidth) {
+        const k = Math.min(cv.width / img.naturalWidth, cv.height / img.naturalHeight);
+        const dw = img.naturalWidth * k, dh = img.naturalHeight * k;
+        g.drawImage(img, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+      }
+    };
+    img.onload = paint;
+    img.src = src;
+    if (img.complete) paint();
+    elPlayerInjury.querySelector('.piLbl').textContent = me.charName + ' · ' + GameChars.INJURY_NAMES[lvl];
+    elPlayerInjury.style.display = 'block';
+  }
+
+  function tileFaceDataUrl(t) {
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(MahjongTiles.tileSVG(t).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+  }
+
+  function refreshUi() {
+    if (!view) return;
+    if (spectator) {
+      elActionBar.style.display = 'none';
+      elPeekBanner.style.display = 'none';
+      elPeekPanel.style.display = 'none';
+      const turnP = view.players[view.turn];
+      if (view.phase === 'over') elStatus.textContent = view.result && view.result.type === 'win' ? '胡牌結算！' : '流局！';
+      else if (view.phase === 'claim' || view.phase === 'rob') elStatus.textContent = '等待叫牌…';
+      else elStatus.textContent = (turnP ? (turnP.nickname || turnP.charName) : '') + '出牌中…';
+      if (view.phase === 'over') showEndModal();
+      else elEndModal.style.display = 'none';
+      return;
+    }
+    const isMyDiscard = view.phase === 'discard' && view.turn === mySeat;
+    const needDraw = isMyDiscard && awaitingDrawReveal;
+    const canDiscard = isMyDiscard && !awaitingDrawReveal;
+    elBtnDraw.classList.toggle('glow', needDraw);
+    elBtnDraw.classList.toggle('dim', !needDraw);
+    elBtnDiscard.classList.toggle('glow', canDiscard && selectedIdx >= 0);
+    elBtnDiscard.classList.toggle('dim', !canDiscard || selectedIdx < 0);
+    elBtnPeek.classList.toggle('active', peekMode);
+    elPeekBanner.style.display = peekMode ? 'block' : 'none';
+
+    const turnP = view.players[view.turn];
+    if (view.phase === 'over') elStatus.textContent = view.result && view.result.type === 'win' ? '胡牌結算！' : '流局！';
+    else if (view.claim) elStatus.textContent = view.players[view.claim.from].charName + '打出 ' + E.tileName(view.claim.tile) + '！';
+    else if (view.phase === 'claim' || view.phase === 'rob') elStatus.textContent = '等待其他玩家回應…';
+    else if (needDraw) elStatus.textContent = '請按右側「摸牌」';
+    else if (canDiscard) elStatus.textContent = selectedIdx >= 0 ? '按捨牌或點對手砸牌' : '輪到你出牌';
+    else elStatus.textContent = (turnP ? (turnP.nickname || turnP.charName) : '') + '思考中…';
+
+    elActionBar.innerHTML = '';
+    const btns = [];
+    if (canDiscard) {
+      (view.selfActions || []).forEach((a) => {
+        if (a.type === 'tsumo') btns.push({ label: '自摸胡！', cls: 'hu', fn: () => GameNet.send({ t: 'tsumo' }) });
+        else if (a.type === 'ankan' || a.type === 'kakan') btns.push({ label: (a.type === 'ankan' ? '暗槓 ' : '加槓 ') + E.tileName(a.tile), cls: 'meld', fn: () => GameNet.send({ t: 'kong', action: a }) });
+      });
+    } else if (view.claim) {
+      const opts = view.claim.options || {};
+      if (opts.hu) btns.push({ label: opts.rob ? '搶槓胡！' : '胡牌！', cls: 'hu', fn: () => GameNet.send({ t: 'claim', action: { type: 'hu' } }) });
+      if (opts.kan) btns.push({ label: '槓', cls: 'meld', fn: () => GameNet.send({ t: 'claim', action: { type: 'kan' } }) });
+      if (opts.pon) btns.push({ label: '碰', cls: 'meld', fn: () => GameNet.send({ t: 'claim', action: { type: 'pon' } }) });
+      if (opts.chi) opts.chi.forEach((combo) => {
+        btns.push({ label: '吃 ' + E.tileName(combo[0]) + E.tileName(combo[1]), cls: 'meld', fn: () => GameNet.send({ t: 'claim', action: { type: 'chi', combo } }) });
+      });
+      btns.push({ label: '過', cls: 'pass', fn: () => GameNet.send({ t: 'claim', action: { type: 'pass' } }) });
+    }
+    if (btns.length) {
+      if (view.claim) {
+        const ct = document.createElement('div');
+        ct.id = 'claimTargetTile';
+        ct.style.backgroundImage = 'url("' + tileFaceDataUrl(view.claim.tile) + '")';
+        ct.innerHTML = '<span class="ctag">目標牌</span>';
+        elActionBar.appendChild(ct);
+      }
+      btns.forEach((b) => {
+        const el = document.createElement('button');
+        el.className = 'actbtn ' + b.cls;
+        el.textContent = b.label;
+        el.addEventListener('click', () => { GameAudio.unlock(); b.fn(); });
+        elActionBar.appendChild(el);
+      });
+      elActionBar.style.display = 'flex';
+    } else elActionBar.style.display = 'none';
+
+    if (view.phase === 'over') showEndModal();
+    else elEndModal.style.display = 'none';
+  }
+
+  function moneyText(n) {
+    const v = Math.round(Number(n) || 0);
+    const abs = Math.abs(v).toLocaleString('en-US');
+    if (v > 0) return '+$' + abs;
+    if (v < 0) return '-$' + abs;
+    return '$0';
+  }
+  function assetText(n) {
+    const v = Math.round(Number(n) || 0);
+    return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US');
+  }
+
+  function showEndModal() {
+    const r = view.result;
+    const board = view.settlement;
+    if (!r && !board) return;
+    let html = '<div class="end-head">本局結算與總資產排行榜</div>';
+    if (r && r.type === 'win') {
+      const winner = view.players[r.winner];
+      const tiles = (r.concealed || []).map((t) => '<div class="end-tile">' + MahjongTiles.tileSVG(t) + '</div>').join('');
+      const items = (r.items || []).map((it) => '<span class="tai-chip">' + it.name + ' +' + it.tai + '台</span>').join('');
+      const how = r.winType === 'tsumo' ? '自摸' : '胡牌';
+      html += '<div class="end-sub">' + (winner.nickname || winner.charName) + ' ' + how + '！共 ' + r.tai + ' 台</div>';
+      if (tiles) html += '<div class="end-tiles">' + tiles + '</div>';
+      if (items) html += '<div class="end-tais">' + items + '</div>';
+    } else {
+      html += '<div class="end-sub">' + (r && r.interrupted ? '亂鬥結束，本局流局' : '流局！') + '</div>';
+    }
+    const rows = board && board.rows ? board.rows : [];
+    html += '<div class="rank-list">' + rows.map((row) => {
+      const netCls = row.net > 0 ? 'pos' : (row.net < 0 ? 'neg' : '');
+      const assetCls = row.assets < 0 ? 'neg' : '';
+      const tag = row.debtTag ? '<span class="debt-tag">' + row.debtTag + '</span>' : '';
+      const who = view.players[row.seat] || {};
+      const hurt = (who.injury | 0) > 0 || (who.hp != null && who.hp <= 19);
+      const face = GameChars.spriteUrl(row.kind, hurt ? 'battered' : 'normal');
+      return '<div class="rank-row" data-seat="' + row.seat + '">' +
+        '<div class="rank-who"><span class="rank-no">第' + row.rank + '名</span>' +
+        '<img class="rank-face" alt="" src="' + face + '">' +
+        '<span class="rank-name">' + (row.nickname || row.charName) + '</span></div>' +
+        '<div class="rank-line"><span>麻將</span><b>' + row.mahjongText + '</b></div>' +
+        '<div class="rank-line"><span>醫藥費</span><b>' + row.medicalText + '</b></div>' +
+        '<div class="rank-line"><span>傢俱賠償</span><b>' + row.furnitureText + '</b></div>' +
+        '<div class="rank-total"><span class="' + netCls + '">本局 ' + moneyText(row.net) + '</span>' +
+        '<span class="' + assetCls + '">總資產 ' + assetText(row.assets) + '</span>' + tag + '</div>' +
+        '</div>';
+    }).join('') + '</div>';
+    elEndBody.innerHTML = html;
+    elEndModal.style.display = 'flex';
+  }
+
+  // Countdown beside the status text: 25 s to discard, 12 s to answer a claim.
+  let clockEnd = 0;
+  function paintClock() {
+    const left = clockEnd ? Math.ceil((clockEnd - performance.now()) / 1000) : 0;
+    if (left > 0) elStatus.dataset.clock = ' ' + left + ' 秒'; else delete elStatus.dataset.clock;
+    elStatus.classList.toggle('hurry', left > 0 && left <= 5);
+  }
+  setInterval(paintClock, 250);
+
+  function applyState(next) {
+    clockEnd = next.clockMs != null ? performance.now() + next.clockMs : 0;
+    paintClock();
+    const prev = view;
+    view = next;
+    spectator = !!next.spectator;
+    mySeat = spectator ? 0 : next.you;
+    document.body.classList.toggle('spectator', spectator);
+    layoutChairs();
+    if (!spectator) resetPlayCamera();
+    if (window.GameDirector) {
+      GameDirector.bindUi();
+      const dir = GameDirector.getState();
+      if (spectator && !dir.active) GameDirector.setActive(true);
+      if (!spectator && dir.active) GameDirector.setActive(false);
+    }
+    maybeDirectorEvent(prev, next);
+    if (!prev || prev.phase !== next.phase || prev.mode !== next.mode) realignSoon();
+    const drawKey = next.turn + ':' + next.drawn + ':' + next.wallRemaining + ':' + next.phase;
+    if (next.phase === 'discard' && next.turn === mySeat && next.drawn != null && drawKey !== lastDrawnKey) {
+      awaitingDrawReveal = true;
+      lastDrawnKey = drawKey;
+    }
+    if (!(next.phase === 'discard' && next.turn === mySeat && next.drawn != null)) {
+      awaitingDrawReveal = false;
+    }
+    if (!prev || prev.players.map((p) => p.kind).join() !== next.players.map((p) => p.kind).join() || (prev && prev.you !== next.you) || (prev && !!prev.spectator !== spectator)) {
+      rebuildOpponents();
+    } else {
+      next.players.forEach((p) => {
+        if (!spectator && p.seat === mySeat) return;
+        const oc = oppChars[p.seat];
+        if (oc) GameChars.setInjury(oc.obj, p.injury || 0);
+      });
+    }
+    if (next.fx && next.fx.type === 'discard') GameAudio.discard();
+    if (next.fx && next.fx.type === 'meld') GameAudio.meld();
+    updateRageHud();
+    renderBoard();
+    refreshUi();
+    publishDebug();
+  }
+
+  function meldLabel(kind) {
+    if (kind === 'chi') return '吃！';
+    if (kind === 'pon') return '碰！';
+    if (kind === 'minkan' || kind === 'ankan' || kind === 'kakan') return '槓！';
+    return '叫牌！';
+  }
+
+  let lastDirectorKey = '';
+  function maybeDirectorEvent(prev, next) {
+    if (!spectator || !window.GameDirector || !next) return;
+    const fx = next.fx || {};
+    const key = next.seq + ':' + (fx.type || '') + ':' + (fx.player == null ? '' : fx.player) + ':' + (fx.meld || '') + ':' + next.phase;
+    if (key === lastDirectorKey) return;
+    lastDirectorKey = key;
+    if (fx.type === 'meld' && fx.player != null) {
+      GameDirector.closeUp({ seat: fx.player, label: meldLabel(fx.meld), duration: 1800 });
+      bubbleForSeatSafe(fx.player, meldLabel(fx.meld));
+    } else if (next.phase === 'over' && next.result && next.result.type === 'win' && next.result.winner != null) {
+      GameDirector.closeUp({ seat: next.result.winner, label: '胡！', duration: 2000 });
+      bubbleForSeatSafe(next.result.winner, '胡！');
+    }
+  }
+
+  function bubbleForSeatSafe(seat, text) {
+    showBubble(visOf(seat), text, 1800);
+  }
+
+  function directorHelpers() {
+    return {
+      brawlActive: !!(window.GameBrawl && GameBrawl.isActive()),
+      koSeat: (window.GameBrawl && GameBrawl.getKoSeat) ? GameBrawl.getKoSeat() : -1,
+      seatPos: (seat) => {
+        const oc = oppChars[seat];
+        const kind = view && view.players[seat] ? view.players[seat].kind : 'cat';
+        const slot = view ? seatLayout(spectator ? seat : visOf(seat), kind) : ((spectator ? VIS_POS : PLAY_POS)[seat] || VIS_POS[seat]);
+        const ry = oc ? oc.obj.rotation.y : (slot ? slot.ry : 0);
+        const face = { fx: Math.sin(ry), fz: Math.cos(ry) };
+        if (oc) return { x: oc.basePos.x, y: oc.basePos.y, z: oc.basePos.z, fx: face.fx, fz: face.fz };
+        return slot ? { x: slot.pos[0], y: slot.pos[1], z: slot.pos[2], fx: face.fx, fz: face.fz } : null;
+      },
+      brawlPos: (seat) => (window.GameBrawl && GameBrawl.getFighterPos) ? GameBrawl.getFighterPos(seat) : null,
+    };
+  }
+
+  function enterBrawl(snap) {
+    elPlayUi.hidden = true;
+    tableModeGroup.visible = false;
+    elEndModal.style.display = 'none';
+    GameBrawl.start({
+      scene, camera, mySeat, isHost: !!(view && view.host), spectator, snapshot: snap,
+    });
+    if (spectator && window.GameDirector) {
+      const seat = snap && snap.triggerSeat != null ? snap.triggerSeat : -1;
+      if (seat >= 0) GameDirector.closeUp({ seat, brawl: true, label: '掀桌！', duration: 1800 });
+    }
+    publishDebug();
+  }
+
+  function leaveBrawl() {
+    GameBrawl.stop();
+    tableModeGroup.visible = true;
+    elPlayUi.hidden = false;
+    realignSoon();
+    if (!spectator) resetPlayCamera();
+    if (view) {
+      rebuildOpponents();
+      renderBoard();
+      refreshUi();
+    }
+    publishDebug();
+  }
+
+  function playThrow(from, to, tile) {
+    const start = new T.Vector3(0, tableTopY + 0.3, visOf(from) === 0 ? 1.3 : 0);
+    const oc = oppChars[to];
+    const end = oc ? oc.basePos.clone().add(new T.Vector3(0, 1.3, 0)) : new T.Vector3(0, 1.3, -2.2);
+    if (spectator || visOf(from) !== 0) {
+      const src = oppChars[from];
+      if (src) start.copy(src.basePos).add(new T.Vector3(0, 1.1, 0));
+    }
+    const fly = GameTiles3D.createTile(tile);
+    fly.scale.setScalar(0.68);
+    fly.position.copy(start);
+    fxGroup.add(fly);
+    throwAnim = { mesh: fly, start, end, startMs: performance.now(), durMs: 360, to };
+    GameAudio.throwTile();
+    if (spectator && window.GameDirector) {
+      GameDirector.closeUp({ seat: to, label: '砸中！', duration: 1800 });
+      showBubble(visOf(to), '好痛！', 1600);
+    }
+  }
+
+  const raycaster = new T.Raycaster();
+  const pointerNdc = new T.Vector2();
+  function onPointer(e) {
+    if (spectator || GameBrawl.isActive() || !view || view.phase === 'over') return;
+    if (!renderer || e.target !== renderer.domElement) return;
+    GameAudio.unlock();
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    if (!peekMode && handMeshes.length) {
+      const hits = raycaster.intersectObjects(handMeshes, false);
+      if (hits.length) {
+        const idx = hits[0].object.userData.handIdx;
+        if (selectedIdx === idx && view.phase === 'discard' && view.turn === mySeat && !awaitingDrawReveal) discardSelected();
+        else { selectedIdx = idx; GameAudio.select(); renderBoard(); refreshUi(); }
+        return;
+      }
+    }
+    const boxes = Object.values(oppChars).map((o) => o.obj.userData.hitbox).filter(Boolean);
+    const ohits = raycaster.intersectObjects(boxes, false);
+    if (ohits.length) {
+      const seat = ohits[0].object.userData.hitSeat;
+      tapOpponent(seat);
+    }
+  }
+
+  function tapOpponent(seat) {
+    if (peekMode) {
+      peekMode = false;
+      GameNet.send({ t: 'peek', target: seat });
+      refreshUi();
+      return;
+    }
+    if (view.phase === 'discard' && view.turn === mySeat && !awaitingDrawReveal && selectedIdx >= 0) {
+      const hand = visibleHand();
+      const all = hand.drawn != null ? hand.base.concat([hand.drawn]) : hand.base;
+      const tile = all[selectedIdx];
+      selectedIdx = -1;
+      GameNet.send({ t: 'throw', target: seat, tile });
+      return;
+    }
+    showToast('先選一張手牌，輪到你時點對手就能砸牌');
+  }
+
+  function discardSelected() {
+    if (!view || view.phase !== 'discard' || view.turn !== mySeat || awaitingDrawReveal) return;
+    if (selectedIdx < 0) { showToast('請先點選一張手牌！'); return; }
+    const hand = visibleHand();
+    const all = hand.drawn != null ? hand.base.concat([hand.drawn]) : hand.base;
+    const tile = all[selectedIdx];
+    selectedIdx = -1;
+    GameAudio.discard();
+    GameNet.send({ t: 'discard', tile });
+  }
+
+  function publishDebug() {
+    const oppHands = view ? view.players.filter((p) => p.seat !== mySeat).map((p) => p.hand) : [];
+    window.__mj = {
+      ready: booted,
+      view,
+      mySeat,
+      myHand: view ? myHand() : [],
+      spectator,
+      allHands: view ? view.players.map((p) => p.hand) : [],
+      opponentHands: oppHands,
+      opponentHandCounts: view ? view.players.filter((p) => p.seat !== mySeat).map((p) => p.handCount) : [],
+      phase: view && view.phase,
+      turn: view && view.turn,
+      claim: view && view.claim,
+      brawlActive: GameBrawl.isActive(),
+      brawlStage: GameBrawl.getStage(),
+      injuries: view ? view.players.map((p) => p.injury) : [],
+      awaitingDrawReveal,
+      selectedIdx,
+      claimHighlight: !!(view && view.claim),
+      director: window.GameDirector ? GameDirector.getState() : null,
+      modelsReady: !!(window.GameChars && GameChars.modelsReady && GameChars.modelsReady()),
+      injuryBadge: elPlayerInjury.style.display !== 'none' ? {
+        top: elPlayerInjury.getBoundingClientRect().top,
+        bottom: elPlayerInjury.getBoundingClientRect().bottom,
+        left: elPlayerInjury.getBoundingClientRect().left,
+      } : null,
+    };
+  }
+
+  let bootPromise = null;
+  function boot() {
+    if (bootPromise) return bootPromise;
+    initScene();
+    bootPromise = Promise.all([GameTiles3D.preloadAll(), GameChars.preloadAll()]).then(() => {
+      booted = true;
+      requestAnimationFrame(animate);
+      publishDebug();
+    }).catch((err) => {
+      console.error(err);
+      bootPromise = null;
+      throw err;
+    });
+    return bootPromise;
+  }
+
+  let lastT = performance.now();
+  let lastDraw = 0;
+  let lastRender = 0;
+  function animate(now) {
+    requestAnimationFrame(animate);
+    if (!renderer || document.hidden) return;
+    if (headless && now - lastDraw < 80) return;
+    lastDraw = now;
+    const rawDt = Math.min(0.25, (now - lastT) / 1000);
+    const dt = Math.min(0.05, rawDt);
+    lastT = now;
+    if (GameBrawl.isActive()) {
+      GameBrawl.update(dt);
+      GameChars.updateInjuries(dt);
+    } else {
+      if (throwAnim) {
+        const p = Math.min(1, (performance.now() - throwAnim.startMs) / throwAnim.durMs);
+        const pos = new T.Vector3().lerpVectors(throwAnim.start, throwAnim.end, p);
+        pos.y += Math.sin(p * Math.PI) * 1.15;
+        throwAnim.mesh.position.copy(pos);
+        throwAnim.mesh.rotation.x += dt * 16;
+        if (p >= 1) {
+          fxGroup.remove(throwAnim.mesh);
+          GameAudio.bonk();
+          const oc = oppChars[throwAnim.to];
+          if (oc && oc.obj.userData.setPose) {
+            oc.obj.userData.setPose('hit');
+            updateRageHud();
+            setTimeout(() => {
+              if (oc.obj.userData.setPose) oc.obj.userData.setPose((oc.obj.userData.injuryLevel | 0) > 0 ? 'battered' : 'normal');
+              updateRageHud();
+            }, 700);
+          }
+          if (spectator) {
+            const hit = throwAnim.end;
+            const star = GameRoom.impactStar(hit.x, hit.y, hit.z, 0.28);
+            fxGroup.add(star);
+            setTimeout(() => { fxGroup.remove(star); }, 700);
+          }
+          throwAnim = null;
+        }
+      }
+      if (claimFx) {
+        claimFxTime += dt;
+        const w = Math.sin(claimFxTime * 7);
+        claimFx.rings.forEach((ring) => {
+          const sc = 1 + w * 0.12;
+          ring.scale.set(sc, sc, 1);
+        });
+      }
+      GameChars.updateInjuries(dt);
+      const tableTime = performance.now() / 1000;
+      Object.keys(oppChars).forEach((seat) => GameChars.updateTable(oppChars[seat].obj, dt, tableTime, camera));
+    }
+    if (spectator && window.GameDirector) GameDirector.update(rawDt, camera, directorHelpers());
+    if (!headless || now - lastRender > 320) {
+      renderer.render(scene, camera);
+      lastRender = now;
+    }
+  }
+
+  elBtnFlip.addEventListener('click', () => { GameAudio.unlock(); GameNet.send({ t: 'flip' }); });
+  elBtnPeek.addEventListener('click', () => { GameAudio.unlock(); peekMode = !peekMode; refreshUi(); });
+  elBtnDraw.addEventListener('click', () => {
+    GameAudio.unlock();
+    if (!awaitingDrawReveal) return;
+    awaitingDrawReveal = false;
+    GameAudio.draw();
+    renderBoard();
+    refreshUi();
+    publishDebug();
+  });
+  elBtnDiscard.addEventListener('click', discardSelected);
+  [1, 2, 3].forEach((vis) => {
+    const badge = document.getElementById('rageBadge' + vis);
+    badge.addEventListener('click', () => {
+      if (spectator) return;
+      const seat = Number(badge.dataset.seat);
+      if (!Number.isNaN(seat)) tapOpponent(seat);
+    });
+  });
+  document.getElementById('btnMute').addEventListener('click', () => {
+    const m = GameAudio.toggleMute();
+    document.getElementById('btnMute').textContent = m ? '🔇' : '🔊';
+  });
+  document.getElementById('btnHelp').addEventListener('click', () => { document.getElementById('helpModal').style.display = 'flex'; });
+  const elBtnFullscreen = document.getElementById('btnFullscreen');
+  function fullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  function fullscreenSupported() {
+    const root = document.documentElement;
+    return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled || root.requestFullscreen || root.webkitRequestFullscreen);
+  }
+  function syncFullscreenButton() {
+    if (!elBtnFullscreen) return;
+    if (!fullscreenSupported()) {
+      elBtnFullscreen.hidden = true;
+      return;
+    }
+    elBtnFullscreen.hidden = false;
+    const on = !!fullscreenElement();
+    elBtnFullscreen.title = on ? '離開全螢幕' : '全螢幕';
+    elBtnFullscreen.textContent = on ? '⤢' : '⛶';
+  }
+  function toggleFullscreen() {
+    const root = document.documentElement;
+    if (fullscreenElement()) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) Promise.resolve(exit.call(document)).catch(() => {});
+      return;
+    }
+    const req = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (!req) {
+      showToast('此瀏覽器無法直接全螢幕，請用 Safari 分享 → 加入主畫面', 3200);
+      return;
+    }
+    Promise.resolve(req.call(root)).catch(() => {
+      showToast('此瀏覽器無法直接全螢幕，請用 Safari 分享 → 加入主畫面', 3200);
+    });
+  }
+  if (elBtnFullscreen) {
+    elBtnFullscreen.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', () => { syncFullscreenButton(); realignSoon(); });
+    document.addEventListener('webkitfullscreenchange', () => { syncFullscreenButton(); realignSoon(); });
+    syncFullscreenButton();
+  }
+  document.getElementById('helpClose').addEventListener('click', () => { document.getElementById('helpModal').style.display = 'none'; });
+  document.getElementById('endNext').addEventListener('click', () => GameNet.send({ t: 'nextHand' }));
+  document.getElementById('endFlip').addEventListener('click', () => GameNet.send({ t: 'flip', line: '不服氣！掀桌重來！！' }));
+  function syncRendererSize() {
+    if (!renderer) return;
+    const stage = document.getElementById('stage');
+    const rect = stage && stage.getBoundingClientRect ? stage.getBoundingClientRect() : null;
+    const w = Math.max(1, Math.round((rect && rect.width > 1 ? rect.width : 0) || window.innerWidth || GameViewport.width()));
+    const h = Math.max(1, Math.round((rect && rect.height > 1 ? rect.height : 0) || window.innerHeight || GameViewport.height()));
+    const canvas = renderer.domElement;
+    canvas.style.width = '';
+    canvas.style.height = '';
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    if (!spectator && !(window.GameBrawl && GameBrawl.isActive && GameBrawl.isActive())) {
+      camera.fov = tableFov(camera.aspect);
+      camera.position.set(0, 4.35, 3.35);
+      camera.lookAt(0, 1.0, -0.25);
+    }
+    camera.updateProjectionMatrix();
+  }
+  function realignView() {
+    window.scrollTo(0, 0);
+    if (window.GameViewport) GameViewport.sync();
+    syncRendererSize();
+  }
+  function realignSoon() {
+    realignView();
+    if (window.GameViewport && GameViewport.settle) GameViewport.settle();
+    [100, 350, 700].forEach((ms) => setTimeout(realignView, ms));
+  }
+  window.addEventListener('resize', realignSoon);
+  window.addEventListener('orientationchange', realignSoon);
+  window.addEventListener('pageshow', realignSoon);
+  window.addEventListener('gameviewport', syncRendererSize);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', realignSoon);
+    window.visualViewport.addEventListener('scroll', realignView);
+  }
+
+  return {
+    boot,
+    applyState,
+    enterBrawl,
+    leaveBrawl,
+    playThrow,
+    showToast,
+    showPeek(msg) {
+      if (spectator) return;
+      const sample = (msg.hand || []).slice(0, 8);
+      elPeekPanel.innerHTML = '<div class="pk-title">偷看到 ' + msg.name + ' 的手牌（共 ' + msg.hand.length + ' 張）</div><div class="pk-row">' +
+        sample.map((t) => '<div class="pk-tile">' + MahjongTiles.tileSVG(t) + '</div>').join('') + '</div>';
+      elPeekPanel.style.display = 'block';
+      clearTimeout(peekHideTimer);
+      peekHideTimer = setTimeout(() => { elPeekPanel.style.display = 'none'; }, 2700);
+      GameAudio.peek();
+      if (msg.caught) GameAudio.caught();
+    },
+    toast: showToast,
+    bubbleForSeat(seat, text) { showBubble(visOf(seat), text, 1800); },
+    reactHit(seat) {
+      const oc = oppChars[seat];
+      if (!oc || !oc.obj.userData.setPose) return;
+      oc.obj.userData.setPose('hit');
+      updateRageHud();
+      setTimeout(() => {
+        if (oc.obj.userData.setPose) oc.obj.userData.setPose((oc.obj.userData.injuryLevel | 0) > 0 ? 'battered' : 'normal');
+        updateRageHud();
+      }, 700);
+    },
+    realignView,
+    realignSoon,
+    selectHand(i) { selectedIdx = i; renderBoard(); refreshUi(); publishDebug(); },
+    getView: () => view,
+    seatDebug() {
+      const rows = [];
+      Object.keys(oppChars).forEach((seat) => {
+        const oc = oppChars[seat];
+        const box = new T.Box3();
+        oc.obj.traverse((obj) => {
+          if (!obj.isMesh || obj.userData.hitSeat != null || obj === oc.obj.userData.hitbox || obj === oc.obj.userData.shadow) return;
+          if (obj.material && obj.material.visible === false) return;
+          box.expandByObject(obj);
+        });
+        const vis = oc.vis;
+        const ch = chairs[vis];
+        rows.push({
+          seat: Number(seat),
+          vis,
+          kind: oc.obj.userData.kind,
+          pos: oc.obj.position.toArray(),
+          scale: oc.obj.scale.x,
+          box: box.isEmpty() ? null : { min: box.min.toArray(), max: box.max.toArray() },
+          chair: ch ? { pos: ch.position.toArray(), ry: ch.rotation.y, visible: ch.visible } : null,
+        });
+      });
+      return { spectator, camera: { fov: camera.fov, pos: camera.position.toArray() }, rows, chairs: chairs.map((ch) => ch && ({ pos: ch.position.toArray(), visible: ch.visible })) };
+    },
+  };
+})();

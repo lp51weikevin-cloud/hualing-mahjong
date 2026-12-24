@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>花綾麻將亂鬥</title>
+<link rel="stylesheet" href="/css/app.css">
+<script type="importmap">
+{ "imports": { "three": "/vendor/three/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="lobby">
+  <div class="lobby-card" id="lobbyHome">
+    <div class="lobby-brand">花綾麻將亂鬥</div>
+    <p class="lobby-lead">台灣 16 張 · 1 到 4 人 · 隨時可以翻桌</p>
+    <label class="lobby-label">暱稱
+      <input id="nickInput" maxlength="12" placeholder="例如：小綾" autocomplete="nickname">
+    </label>
+    <div class="lobby-actions">
+      <button class="lobby-btn primary" id="btnCreate">我要下場玩（一般開房）</button>
+      <button class="lobby-btn" id="btnCreateTv">電視公共畫面（只轉播＋顯示 QR Code）</button>
+      <button class="lobby-btn" id="btnJoin">加入房間</button>
+      <button class="lobby-btn ghost" id="btnSolo">單人試玩</button>
+    </div>
+    <div id="createPinRow" class="pin-row" hidden>
+      <label class="lobby-label">房間密碼（可空白）
+        <input id="createPin" maxlength="8" inputmode="numeric" placeholder="可不填">
+      </label>
+      <button class="lobby-btn primary" id="btnCreateGo">建立房間</button>
+      <button class="lobby-btn primary" id="btnCreateTvGo" hidden>建立電視畫面</button>
+    </div>
+    <div id="joinRow" class="pin-row" hidden>
+      <label class="lobby-label">4 碼房號
+        <input id="joinCode" maxlength="4" autocapitalize="characters" placeholder="例如 A7K2">
+      </label>
+      <label class="lobby-label">房間密碼（沒有就空白）
+        <input id="joinPin" maxlength="8" placeholder="可不填">
+      </label>
+      <button class="lobby-btn primary" id="btnJoinGo">進入房間</button>
+      <button class="lobby-btn" id="btnWatchGo">電視觀戰加入</button>
+    </div>
+    <p class="lobby-note">不用註冊。房間只留在這次連線裡，暱稱與回座憑證只存在這台裝置。</p>
+    <p class="lobby-error" id="lobbyError"></p>
+  </div>
+
+  <div class="lobby-card room-card" id="lobbyRoom" hidden>
+    <div class="lobby-brand">房間大廳</div>
+    <div class="room-grid">
+      <div class="qr-wrap">
+        <div id="qrBox" aria-label="加入房間 QR Code"></div>
+        <div class="room-code" id="roomCodeLabel">----</div>
+        <button class="lobby-btn" id="btnCopyLink">複製加入連結</button>
+        <div class="join-url" id="joinUrlLabel"></div>
+      </div>
+      <div class="seat-col">
+        <div id="seatList"></div>
+        <p class="lobby-note" id="roomHint">點空位入座。開局後，沒人坐的位子由電腦補上。</p>
+        <button class="lobby-btn primary" id="btnStart" hidden>開始遊戲</button>
+        <button class="lobby-btn ghost" id="btnLeave">離開房間</button>
+      </div>
+    </div>
+    <p class="lobby-error" id="roomError"></p>
+  </div>
+</div>
+
+<div id="stage"></div>
+<div id="directorBar" hidden>
+  <button type="button" id="btnDirectorMode">自動導播</button>
+  <button type="button" id="btnDirectorCycle">換鏡頭</button>
+</div>
+<div id="directorCallout"></div>
+
+<div id="playUi" hidden>
+  <div class="title"><b>花綾麻將亂鬥</b><span id="titleSub">東風局 · 準備開局</span></div>
+  <div class="status" id="statusPill">準備開局…</div>
+
+  <div class="utilbar">
+    <button class="utilbtn" id="btnMute" title="音效開關">🔊</button>
+    <button class="utilbtn" id="btnFullscreen" title="全螢幕">⛶</button>
+    <button class="utilbtn" id="btnHelp" title="玩法說明">？</button>
+  </div>
+
+  <div class="rage" id="rageBadge0" hidden><div class="rh"><span id="rageName0">本家</span><span id="rageVal0">0%</span></div><div class="rbar"><div class="rfill" id="rageFill0"></div></div></div>
+  <div class="rage" id="rageBadge3"><div class="rh"><span id="rageName3">上家</span><span id="rageVal3">0%</span></div><div class="rbar"><div class="rfill" id="rageFill3"></div></div></div>
+  <div class="rage" id="rageBadge2"><div class="rh"><span id="rageName2">對家</span><span id="rageVal2">0%</span></div><div class="rbar"><div class="rfill" id="rageFill2"></div></div></div>
+  <div class="rage" id="rageBadge1"><div class="rh"><span id="rageName1">下家</span><span id="rageVal1">0%</span></div><div class="rbar"><div class="rfill" id="rageFill1"></div></div></div>
+
+  <div class="obub" id="bub0"></div>
+  <div class="obub" id="bub3"></div>
+  <div class="obub" id="bub2"></div>
+  <div class="obub" id="bub1"></div>
+
+  <div id="peekBanner">請點選對手偷看手牌（再按「偷看」取消）</div>
+  <div id="peekPanel"></div>
+  <div id="toastPill"></div>
+  <div id="actionBar"></div>
+
+  <div id="playerInjury"><canvas width="156" height="140"></canvas><div class="piLbl"></div></div>
+
+  <div class="uicol left">
+    <button class="ubtn danger" id="btnFlip"><span class="ic">↥</span><span class="tx">翻桌</span></button>
+    <button class="ubtn" id="btnPeek"><span class="ic">◉</span><span class="tx">偷看</span></button>
+  </div>
+  <div class="uicol right">
+    <button class="ubtn" id="btnDraw"><span class="ic">↓</span><span class="tx">摸牌</span></button>
+    <button class="ubtn primary" id="btnDiscard"><span class="ic">↑</span><span class="tx">捨牌</span></button>
+  </div>
+</div>
+
+<div id="brawlUi">
+  <div class="bigtext" id="flipBanner">掀桌！<div id="flipBannerSub"></div></div>
+  <div id="brawlTopBar">
+    <span id="brawlTimer">亂鬥進行中</span>
+    <button id="brawlBackBtn">坐回牌桌</button>
+  </div>
+  <div id="brawlTags"></div>
+  <div id="brawlJoy"><div id="brawlKnob"></div></div>
+  <button id="brawlGrab"><span class="gtx">撿起</span><span class="gsub">靠近物品</span></button>
+  <div id="koBanner"></div>
+  <button id="brawlPunch"><span class="ptx">出拳！</span><span class="psub">長按衝撞</span></button>
+</div>
+
+<div class="modal" id="endModal">
+  <div class="mcard">
+    <div id="endBody"></div>
+    <div class="mbtns">
+      <button class="mbtn" id="endNext">下一局</button>
+      <button class="mbtn danger" id="endFlip">不服！翻桌亂鬥</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="helpModal">
+  <div class="mcard">
+    <h3>花綾麻將亂鬥 玩法說明</h3>
+    <ul>
+      <li><b>台灣 16 張</b>：輪到你時先按「摸牌」，再點一張手牌按「捨牌」。可以吃、碰、槓、胡時，按鈕會出現在手牌右上方，被打出的牌會被光圈圈起來。</li>
+      <li><b>偷看</b>：按「偷看」再點對手。伺服器會判定有沒有被抓到；被抓到時對方怒氣上升，雙方都會看到提示。</li>
+      <li><b>砸牌</b>：輪到你且已選好手牌時，直接點對手，這張牌會飛過去砸中對方，同時算你的捨牌。</li>
+      <li><b>翻桌</b>：任何人按「翻桌」，或任一角色怒氣到 100%，全桌一起進入客廳大亂鬥。左下搖桿移動，右下出拳或長按衝撞，旁邊可以撿東西丟出去。</li>
+      <li><b>回到牌桌</b>：任一角色血量歸零，或房主按「坐回牌桌」，大家回到牌桌，並依剩餘血量顯示受傷程度。</li>
+      <li><b>每局結算</b>：每人起始資產 $5,000，可累計到負債。胡牌依底 $300、每台 $100 收錢；亂鬥後再扣醫藥費與傢俱賠償。結算榜會列出四家的台數、費用與總資產。</li>
+      <li><b>出牌時間</b>：兩人以上連線時，每次出牌有 25 秒，時間到會自動打出剛摸的牌；吃碰槓胡有 12 秒可以決定。單人玩不限時間。</li>
+      <li><b>斷線</b>：螢幕鎖定或斷線約 3 秒後由電腦代打。重新打開或再掃 QR Code，會回到原本的座位。</li>
+      <li><b>電視公共畫面</b>：電視只轉播，不入座。牌桌上四家手牌都蓋著，偷看時電視只看到搞笑提示，不會出現牌面。右下角可切換「自動導播」或「固定全景」，也可以按「換鏡頭」。有電視連線時，玩家手機預設靜音，右上角可以自己打開聲音。</li>
+      <li><b>全螢幕</b>：牌桌右上角可切換全螢幕。若 iPad Safari 不支援，可用分享選單「加入主畫面」，從主畫面圖示開啟就是全螢幕。</li>
+    </ul>
+    <div class="mbtns"><button class="mbtn" id="helpClose">知道了</button><button class="mbtn danger" id="helpLeave">離開牌局，回大廳</button></div>
+  </div>
+</div>
+
+<div id="rotateHint">請把裝置轉成橫向，比較好摸牌。</div>
+<div id="connBanner" hidden>連線中斷，正在回到牌桌…</div>
+
+<script src="/vendor/qrcode.js"></script>
+<script type="module" src="/js/boot.js"></script>
+</body>
+</html>
