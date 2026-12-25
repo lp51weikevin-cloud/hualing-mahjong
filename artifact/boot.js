@@ -9,7 +9,7 @@ const buttons = ['btnCreate', 'btnCreateTv', 'btnJoin', 'btnSolo'].map($);
 buttons.forEach((b) => { b.disabled = true; });
 $('lobbyError').textContent = '遊戲載入中…';
 
-// One file holds all 56 sprites; they become blob: URLs so WebGL may use them inside the page's sandbox.
+// One file holds all the sprites; they become blob: URLs so WebGL may use them inside the page's sandbox.
 window.SPRITE_URLS = {};
 async function loadSprites() {
   const r = await fetch('./assets/sprites.json');
@@ -32,7 +32,7 @@ function loadScript(src) {
 
 (async function () {
   const art = loadSprites().then(() => null, (e) => e);
-  for (const src of ['engine', 'server', 'platform', 'tiles', 'audio', 'assets_plush', 'tile3d', 'characters', 'room', 'viewport', 'brawl', 'director', 'net-room', 'finale', 'game', 'lobby']) await loadScript('./js/' + src + '.js');
+  for (const src of ['engine', 'server', 'platform', 'tiles', 'audio', 'assets_plush', 'tile3d', 'sprite_meta', 'characters', 'room', 'viewport', 'brawl', 'director', 'net-room', 'finale', 'game', 'lobby']) await loadScript('./js/' + src + '.js');
   const bad = await art;
   if (bad) throw bad;
   $('lobbyError').textContent = '';

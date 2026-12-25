@@ -117,15 +117,65 @@ window.GameBrawl = (function () {
         g.add(t);
       }
     } else if (kind === 'cushion') {
-      const m = new T.MeshStandardMaterial({ color: '#c9553f', roughness: 0.95 });
+      const m = new T.MeshStandardMaterial({ color: '#6b2a24', roughness: 0.95 });
       const c = new T.Mesh(new T.RoundedBoxGeometry(0.62, 0.2, 0.62, 3, 0.09), m);
       c.position.y = 0.1; c.castShadow = true; g.add(c);
     } else {
-      const m = new T.MeshStandardMaterial({ color: '#f3e6cf', roughness: 0.4 });
-      const cup = new T.Mesh(new T.CylinderGeometry(0.17, 0.13, 0.26, 20), m);
-      cup.position.y = 0.13; g.add(cup);
+      const cup = GameRoom.teaCup(); cup.scale.setScalar(1.7); g.add(cup);
     }
     return g;
+  }
+
+  /* ---- cartoon hit burst and dust ---- */
+  const fxTex = {};
+  let fx = [];
+  function fxTexture(kind) {
+    if (fxTex[kind]) return fxTex[kind];
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    if (kind === 'burst') {
+      g.translate(128, 128);
+      [['#c8401a', 122, 62], ['#ffb52e', 98, 50], ['#fff3c4', 66, 34]].forEach(([col, a, b]) => {
+        g.fillStyle = col; g.beginPath();
+        for (let i = 0; i < 24; i++) { const r = i % 2 ? b : a * (i % 4 ? 0.8 : 1), q = i * Math.PI / 12; g.lineTo(Math.cos(q) * r, Math.sin(q) * r); }
+        g.fill();
+      });
+    } else {
+      [[90, 150, 52], [150, 140, 60], [120, 105, 46], [185, 165, 38], [60, 175, 34]].forEach(([x, y, r]) => {
+        const q = g.createRadialGradient(x, y - r * 0.3, 2, x, y, r);
+        q.addColorStop(0, 'rgba(255,236,205,.85)'); q.addColorStop(0.6, 'rgba(225,185,140,.5)'); q.addColorStop(1, 'rgba(200,150,100,0)');
+        g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+      });
+    }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+    return (fxTex[kind] = t);
+  }
+  function addFx(kind, x, y, z, size, life) {
+    if (!brawlGroup || fx.length > 14) return;
+    const s = new T.Sprite(new T.SpriteMaterial({ map: fxTexture(kind), transparent: true, depthTest: false, toneMapped: false }));
+    s.position.set(x, y, z); s.renderOrder = 9; s.scale.setScalar(size * 0.4);
+    brawlGroup.add(s);
+    fx.push({ s, size, life, t: 0, rise: kind === 'puff' ? 0.5 : 0 });
+  }
+  function hitFx(target, from) {
+    const now = performance.now();
+    if (now - (target.fxAt || 0) < 220) return; // one burst per blow, even in a pile-up
+    target.fxAt = now;
+    const dx = from ? from.x - target.x : 0, dz = from ? from.z - target.z : 0, d = Math.hypot(dx, dz) || 1;
+    addFx('burst', target.x + dx / d * 0.55, 1.3, target.z + dz / d * 0.55 + 0.3, 1.0, 0.24);
+    addFx('puff', target.x, 0.2, target.z + 0.3, 1.1, 0.5);
+  }
+  function stepFx(dt) {
+    fx = fx.filter((p) => {
+      p.t += dt;
+      const k = Math.min(1, p.t / p.life);
+      p.s.scale.setScalar(p.size * (0.4 + 0.6 * Math.min(1, k * 3)));
+      p.s.position.y += p.rise * dt;
+      p.s.material.opacity = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
+      if (k < 1) return true;
+      brawlGroup.remove(p.s); p.s.material.dispose();
+      return false;
+    });
   }
 
   function buildArena(snap) {
@@ -135,8 +185,9 @@ window.GameBrawl = (function () {
     const pivot = new T.Group();
     pivot.add(table);
     table.position.y = -GameRoom.TOP_Y / 2;
-    pivot.rotation.x = Math.PI / 2 - 0.12;
-    pivot.position.set(0, GameRoom.TD_ / 2 + 0.02, -2.5);
+    pivot.rotation.order = 'YXZ';
+    pivot.rotation.set(1.18, 0.42, 0.2);
+    pivot.position.set(0.1, 1.62, -2.95);
     brawlGroup.add(pivot);
     brawlGroup.add(GameRoom.toppledChair(-5.2, -1.6, 1.2, 'tilt'));
     brawlGroup.add(GameRoom.toppledChair(5.3, -1.5, -1.0, 'back'));
@@ -147,6 +198,8 @@ window.GameBrawl = (function () {
       tl.position.set(((i * 37) % 100) / 10 - 5, GameTiles3D.TD * 0.42, -1 + ((i * 17) % 50) / 10);
       brawlGroup.add(tl);
     }
+
+    GameRoom.setMood('brawl');
 
     elTags.innerHTML = '';
     fighters = snap.fighters.map((d) => {
@@ -237,6 +290,8 @@ window.GameBrawl = (function () {
       }
       f.fillEl.style.width = d.hp + '%';
       f.hpSpan.textContent = d.ko ? 'KO' : String(d.hp);
+      if (d.ko && !f.ko) addFx('puff', f.x, 0.25, f.z + 0.3, 1.5, 0.6);
+      f.ko = !!d.ko;
       f.walking = d.walking;
     });
     snap.props.forEach((p) => {
@@ -276,8 +331,9 @@ window.GameBrawl = (function () {
       }
     }
     (snap.events || []).forEach((ev) => {
-      if (ev.type === 'punch') GameAudio.punch();
-      if (ev.type === 'hit') GameAudio.bonk();
+      const who = fighters.find((f) => f.seat === ev.seat);
+      if (ev.type === 'punch') { GameAudio.punch(); if (who) who.obj.userData.punchT = 0.36; }
+      if (ev.type === 'hit') { GameAudio.bonk(); if (who) hitFx(who, fighters.find((f) => f.seat === ev.from)); }
       if (ev.type === 'pickup') GameAudio.select();
       if (ev.type === 'throwProp') GameAudio.throwTile();
       if (ev.type === 'hit' && ev.ko) GameAudio.ko();
@@ -286,7 +342,9 @@ window.GameBrawl = (function () {
 
   function stop() {
     if (brawlGroup && scene) scene.remove(brawlGroup);
+    GameRoom.setMood('table');
     brawlGroup = null;
+    fx = [];
     fighters = [];
     props = [];
     active = false;
@@ -296,6 +354,7 @@ window.GameBrawl = (function () {
   }
 
   const _v = new T.Vector3();
+  const aim = { x: 0 };
   function updateTags() {
     if (!fighters.length || !elTags || elTags.style.display === 'none') return;
     const W = GameViewport.width(), H = GameViewport.height();
@@ -327,11 +386,20 @@ window.GameBrawl = (function () {
       camera.position.z += (11.0 - camera.position.z) * k;
       camera.lookAt(0, 1.2, -1.5);
     } else {
-      camera.fov += (45 - camera.fov) * k;
-      camera.position.x += (0 - camera.position.x) * k;
-      camera.position.y += (10.2 - camera.position.y) * k;
-      camera.position.z += (8.2 - camera.position.z) * k;
-      camera.lookAt(0, 0.2, -0.4);
+      // Low enough to see faces; slides and backs off just enough to keep everyone in the picture.
+      let lo = Infinity, hi = -Infinity, near = -Infinity;
+      fighters.forEach((f) => { lo = Math.min(lo, f.x); hi = Math.max(hi, f.x); near = Math.max(near, f.z); });
+      if (!fighters.length) { lo = hi = near = 0; }
+      const half = (hi - lo) / 2 + 1.5;
+      const fits = 3.9 * Math.min(1, camera.aspect / 1.44);
+      const back = Math.max(0, half - fits) * 1.5 + Math.max(0, near - 1.5) * 1.15;
+      const cx = (lo + hi) / 2 * 0.75;
+      camera.fov += (39 - camera.fov) * k;
+      camera.position.x += (cx - camera.position.x) * k;
+      camera.position.y += (6.3 + back * 0.62 - camera.position.y) * k;
+      camera.position.z += (8.1 + back * 0.8 - camera.position.z) * k;
+      aim.x += (cx - aim.x) * k;
+      camera.lookAt(aim.x, 0.62, 0.05);
     }
     camera.aspect = GameViewport.width() / GameViewport.height();
     camera.updateProjectionMatrix();
@@ -351,6 +419,7 @@ window.GameBrawl = (function () {
         vx: f.tx - f.x,
         vz: f.tz - f.z,
         holding: !!f.obj.userData.holding,
+        ko: !!f.ko,
         faceX: Math.sin(f.ry),
         faceZ: Math.cos(f.ry),
       });
@@ -365,6 +434,7 @@ window.GameBrawl = (function () {
         if (hand) local.obj.position.copy(hand);
       });
     }
+    stepFx(dt);
     updateTags();
   }
 

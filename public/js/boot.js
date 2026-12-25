@@ -25,6 +25,7 @@ const scripts = [
   '/js/audio.js',
   '/js/assets_plush.js',
   '/js/tile3d.js',
+  '/js/sprite_meta.js',
   '/js/characters.js',
   '/js/room.js',
   '/js/viewport.js',

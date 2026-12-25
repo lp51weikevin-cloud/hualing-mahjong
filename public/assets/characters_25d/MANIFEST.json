@@ -1,1124 +1,3828 @@
 {
-  "pack_name": "花綾麻將亂鬥 2.5D 真絨毛精靈圖包 (v1)",
-  "format": "RGBA WebP (quality 90, RGB edge-bled for zero dark alpha halo)",
-  "canvas_px": [
-    512,
-    576
-  ],
-  "aspect": 0.8889,
-  "blender_version": "4.3.2 Cycles CPU (48 samples + OIDN)",
-  "source_game_cameras": {
-    "table_mode": {
-      "file": "v6_3d_playable/game.js",
-      "camera_pos": [
-        0,
-        4.35,
-        3.35
-      ],
-      "look_at": [
-        0,
-        1.0,
-        -0.25
-      ],
-      "fov_deg": 39.0,
-      "chair_cushion_top_y": 0.64
-    },
-    "brawl_mode": {
-      "file": "v6_3d_playable/brawl.js",
-      "camera_pos": [
-        0,
-        10.2,
-        8.2
-      ],
-      "look_at": [
-        0,
-        0.2,
-        -0.4
-      ],
-      "fov_deg": 45.0,
-      "pitch_deg": 49.3
-    }
+ "pack_name": "花綾麻將亂鬥 2.5D 絨毛玩偶圖包 (v2)",
+ "format": "RGBA WebP, trimmed",
+ "source": "Blender 5.3 Cycles, original designs",
+ "box": "[x, y, w, h] of the trimmed picture inside the full square render, 0-1",
+ "table": {
+  "world_size": 4,
+  "anchor": [
+   0.5,
+   0.8303
+  ]
+ },
+ "brawl": {
+  "world_size": 3.35,
+  "anchor": [
+   0.5,
+   0.745
+  ]
+ },
+ "characters": {
+  "cat": {
+   "table_normal": {
+    "box": [
+     0.2552,
+     0.2521,
+     0.4427,
+     0.6521
+    ],
+    "px": [
+     425,
+     626
+    ],
+    "bytes": 55032
+   },
+   "table_normal_s": {
+    "box": [
+     0.2635,
+     0.2469,
+     0.5188,
+     0.6802
+    ],
+    "px": [
+     498,
+     653
+    ],
+    "bytes": 55708
+   },
+   "table_smug": {
+    "box": [
+     0.2275,
+     0.2475,
+     0.5413,
+     0.6587
+    ],
+    "px": [
+     433,
+     527
+    ],
+    "bytes": 41394
+   },
+   "table_smug_s": {
+    "box": [
+     0.2625,
+     0.2425,
+     0.5175,
+     0.6825
+    ],
+    "px": [
+     414,
+     546
+    ],
+    "bytes": 40866
+   },
+   "table_nervous": {
+    "box": [
+     0.2537,
+     0.285,
+     0.4475,
+     0.62
+    ],
+    "px": [
+     358,
+     496
+    ],
+    "bytes": 37184
+   },
+   "table_nervous_s": {
+    "box": [
+     0.2625,
+     0.2812,
+     0.4688,
+     0.6312
+    ],
+    "px": [
+     375,
+     505
+    ],
+    "bytes": 37540
+   },
+   "table_hit": {
+    "box": [
+     0.2,
+     0.2725,
+     0.5975,
+     0.6375
+    ],
+    "px": [
+     478,
+     510
+    ],
+    "bytes": 41008
+   },
+   "table_hit_s": {
+    "box": [
+     0.2412,
+     0.2812,
+     0.5487,
+     0.65
+    ],
+    "px": [
+     439,
+     520
+    ],
+    "bytes": 38938
+   },
+   "idle_0": {
+    "box": [
+     0.2696,
+     0.2232,
+     0.4018,
+     0.5446
+    ],
+    "px": [
+     225,
+     305
+    ],
+    "bytes": 13528
+   },
+   "idle_45": {
+    "box": [
+     0.3054,
+     0.1982,
+     0.3732,
+     0.5875
+    ],
+    "px": [
+     209,
+     329
+    ],
+    "bytes": 12942
+   },
+   "idle_90": {
+    "box": [
+     0.3571,
+     0.1964,
+     0.3196,
+     0.5875
+    ],
+    "px": [
+     179,
+     329
+    ],
+    "bytes": 11882
+   },
+   "idle_135": {
+    "box": [
+     0.3482,
+     0.225,
+     0.3429,
+     0.5446
+    ],
+    "px": [
+     192,
+     305
+    ],
+    "bytes": 13430
+   },
+   "idle_180": {
+    "box": [
+     0.3321,
+     0.2518,
+     0.3929,
+     0.4982
+    ],
+    "px": [
+     220,
+     279
+    ],
+    "bytes": 13274
+   },
+   "walk0_0": {
+    "box": [
+     0.2661,
+     0.2339,
+     0.4214,
+     0.5214
+    ],
+    "px": [
+     236,
+     292
+    ],
+    "bytes": 13150
+   },
+   "walk0_45": {
+    "box": [
+     0.3,
+     0.1982,
+     0.4054,
+     0.5821
+    ],
+    "px": [
+     227,
+     326
+    ],
+    "bytes": 12366
+   },
+   "walk0_90": {
+    "box": [
+     0.375,
+     0.1821,
+     0.325,
+     0.5982
+    ],
+    "px": [
+     182,
+     335
+    ],
+    "bytes": 11760
+   },
+   "walk0_135": {
+    "box": [
+     0.3607,
+     0.1964,
+     0.3357,
+     0.5696
+    ],
+    "px": [
+     188,
+     319
+    ],
+    "bytes": 13074
+   },
+   "walk0_180": {
+    "box": [
+     0.3214,
+     0.2339,
+     0.4089,
+     0.5143
+    ],
+    "px": [
+     229,
+     288
+    ],
+    "bytes": 12920
+   },
+   "walk1_0": {
+    "box": [
+     0.2661,
+     0.2321,
+     0.4143,
+     0.5214
+    ],
+    "px": [
+     232,
+     292
+    ],
+    "bytes": 13012
+   },
+   "walk1_45": {
+    "box": [
+     0.2911,
+     0.2036,
+     0.4125,
+     0.5554
+    ],
+    "px": [
+     231,
+     311
+    ],
+    "bytes": 12338
+   },
+   "walk1_90": {
+    "box": [
+     0.3679,
+     0.1839,
+     0.3321,
+     0.5964
+    ],
+    "px": [
+     186,
+     334
+    ],
+    "bytes": 11686
+   },
+   "walk1_135": {
+    "box": [
+     0.3643,
+     0.1964,
+     0.3268,
+     0.5821
+    ],
+    "px": [
+     183,
+     326
+    ],
+    "bytes": 12928
+   },
+   "walk1_180": {
+    "box": [
+     0.3304,
+     0.2339,
+     0.4036,
+     0.5268
+    ],
+    "px": [
+     226,
+     295
+    ],
+    "bytes": 13142
+   },
+   "walk2_0": {
+    "box": [
+     0.2714,
+     0.2375,
+     0.3982,
+     0.5393
+    ],
+    "px": [
+     223,
+     302
+    ],
+    "bytes": 12902
+   },
+   "walk2_45": {
+    "box": [
+     0.2893,
+     0.2161,
+     0.4071,
+     0.5375
+    ],
+    "px": [
+     228,
+     301
+    ],
+    "bytes": 12900
+   },
+   "walk2_90": {
+    "box": [
+     0.3643,
+     0.1946,
+     0.3357,
+     0.5875
+    ],
+    "px": [
+     188,
+     329
+    ],
+    "bytes": 11972
+   },
+   "walk2_135": {
+    "box": [
+     0.35,
+     0.2054,
+     0.3464,
+     0.5821
+    ],
+    "px": [
+     194,
+     326
+    ],
+    "bytes": 13450
+   },
+   "walk2_180": {
+    "box": [
+     0.3393,
+     0.2375,
+     0.3929,
+     0.5339
+    ],
+    "px": [
+     220,
+     299
+    ],
+    "bytes": 13164
+   },
+   "walk3_0": {
+    "box": [
+     0.2732,
+     0.2339,
+     0.3893,
+     0.5357
+    ],
+    "px": [
+     218,
+     300
+    ],
+    "bytes": 13006
+   },
+   "walk3_45": {
+    "box": [
+     0.2964,
+     0.2107,
+     0.3946,
+     0.5286
+    ],
+    "px": [
+     221,
+     296
+    ],
+    "bytes": 12600
+   },
+   "walk3_90": {
+    "box": [
+     0.3679,
+     0.1929,
+     0.3339,
+     0.5804
+    ],
+    "px": [
+     187,
+     325
+    ],
+    "bytes": 11388
+   },
+   "walk3_135": {
+    "box": [
+     0.3661,
+     0.2018,
+     0.3375,
+     0.5679
+    ],
+    "px": [
+     189,
+     318
+    ],
+    "bytes": 13608
+   },
+   "walk3_180": {
+    "box": [
+     0.3464,
+     0.2321,
+     0.3804,
+     0.5268
+    ],
+    "px": [
+     213,
+     295
+    ],
+    "bytes": 12872
+   },
+   "walk4_0": {
+    "box": [
+     0.275,
+     0.2339,
+     0.3875,
+     0.5214
+    ],
+    "px": [
+     217,
+     292
+    ],
+    "bytes": 12826
+   },
+   "walk4_45": {
+    "box": [
+     0.3089,
+     0.2054,
+     0.3804,
+     0.5393
+    ],
+    "px": [
+     213,
+     302
+    ],
+    "bytes": 12556
+   },
+   "walk4_90": {
+    "box": [
+     0.375,
+     0.1911,
+     0.3268,
+     0.5857
+    ],
+    "px": [
+     183,
+     328
+    ],
+    "bytes": 11286
+   },
+   "walk4_135": {
+    "box": [
+     0.3714,
+     0.2054,
+     0.3357,
+     0.5518
+    ],
+    "px": [
+     188,
+     309
+    ],
+    "bytes": 13144
+   },
+   "walk4_180": {
+    "box": [
+     0.3446,
+     0.2339,
+     0.3768,
+     0.5125
+    ],
+    "px": [
+     211,
+     287
+    ],
+    "bytes": 13282
+   },
+   "walk5_0": {
+    "box": [
+     0.2768,
+     0.2321,
+     0.3929,
+     0.5232
+    ],
+    "px": [
+     220,
+     293
+    ],
+    "bytes": 12896
+   },
+   "walk5_45": {
+    "box": [
+     0.3214,
+     0.2036,
+     0.3696,
+     0.5643
+    ],
+    "px": [
+     207,
+     316
+    ],
+    "bytes": 12848
+   },
+   "walk5_90": {
+    "box": [
+     0.375,
+     0.1946,
+     0.3268,
+     0.5839
+    ],
+    "px": [
+     183,
+     327
+    ],
+    "bytes": 11590
+   },
+   "walk5_135": {
+    "box": [
+     0.3714,
+     0.2125,
+     0.3321,
+     0.5393
+    ],
+    "px": [
+     186,
+     302
+    ],
+    "bytes": 13124
+   },
+   "walk5_180": {
+    "box": [
+     0.3375,
+     0.2357,
+     0.3786,
+     0.525
+    ],
+    "px": [
+     212,
+     294
+    ],
+    "bytes": 13156
+   },
+   "walk6_0": {
+    "box": [
+     0.2768,
+     0.2357,
+     0.4018,
+     0.5375
+    ],
+    "px": [
+     225,
+     301
+    ],
+    "bytes": 12946
+   },
+   "walk6_45": {
+    "box": [
+     0.3232,
+     0.2054,
+     0.3732,
+     0.5804
+    ],
+    "px": [
+     209,
+     325
+    ],
+    "bytes": 12468
+   },
+   "walk6_90": {
+    "box": [
+     0.375,
+     0.1982,
+     0.3268,
+     0.5821
+    ],
+    "px": [
+     183,
+     326
+    ],
+    "bytes": 11950
+   },
+   "walk6_135": {
+    "box": [
+     0.3661,
+     0.2161,
+     0.3411,
+     0.5357
+    ],
+    "px": [
+     191,
+     300
+    ],
+    "bytes": 13360
+   },
+   "walk6_180": {
+    "box": [
+     0.3286,
+     0.2393,
+     0.3911,
+     0.5304
+    ],
+    "px": [
+     219,
+     297
+    ],
+    "bytes": 13052
+   },
+   "walk7_0": {
+    "box": [
+     0.2714,
+     0.2321,
+     0.4143,
+     0.5393
+    ],
+    "px": [
+     232,
+     302
+    ],
+    "bytes": 12838
+   },
+   "walk7_45": {
+    "box": [
+     0.3143,
+     0.2,
+     0.3893,
+     0.5857
+    ],
+    "px": [
+     218,
+     328
+    ],
+    "bytes": 12418
+   },
+   "walk7_90": {
+    "box": [
+     0.3732,
+     0.1875,
+     0.3286,
+     0.5821
+    ],
+    "px": [
+     184,
+     326
+    ],
+    "bytes": 11646
+   },
+   "walk7_135": {
+    "box": [
+     0.3607,
+     0.2054,
+     0.3464,
+     0.5411
+    ],
+    "px": [
+     194,
+     303
+    ],
+    "bytes": 13190
+   },
+   "walk7_180": {
+    "box": [
+     0.3214,
+     0.2339,
+     0.4036,
+     0.5268
+    ],
+    "px": [
+     226,
+     295
+    ],
+    "bytes": 12778
+   },
+   "punch0_45": {
+    "box": [
+     0.275,
+     0.1911,
+     0.3875,
+     0.5982
+    ],
+    "px": [
+     217,
+     335
+    ],
+    "bytes": 12928
+   },
+   "punch0_135": {
+    "box": [
+     0.3232,
+     0.2464,
+     0.3482,
+     0.5357
+    ],
+    "px": [
+     195,
+     300
+    ],
+    "bytes": 12416
+   },
+   "punch1_45": {
+    "box": [
+     0.35,
+     0.2232,
+     0.5179,
+     0.5661
+    ],
+    "px": [
+     290,
+     317
+    ],
+    "bytes": 13298
+   },
+   "punch1_135": {
+    "box": [
+     0.3714,
+     0.1964,
+     0.3536,
+     0.5411
+    ],
+    "px": [
+     198,
+     303
+    ],
+    "bytes": 12968
+   },
+   "punch2_45": {
+    "box": [
+     0.3161,
+     0.2054,
+     0.4054,
+     0.5839
+    ],
+    "px": [
+     227,
+     327
+    ],
+    "bytes": 12736
+   },
+   "punch2_135": {
+    "box": [
+     0.3607,
+     0.2179,
+     0.3446,
+     0.5357
+    ],
+    "px": [
+     193,
+     300
+    ],
+    "bytes": 12958
+   },
+   "throw0_45": {
+    "box": [
+     0.2661,
+     0.1768,
+     0.3821,
+     0.6143
+    ],
+    "px": [
+     214,
+     344
+    ],
+    "bytes": 14900
+   },
+   "throw0_135": {
+    "box": [
+     0.2875,
+     0.2054,
+     0.4,
+     0.5643
+    ],
+    "px": [
+     224,
+     316
+    ],
+    "bytes": 13374
+   },
+   "throw1_45": {
+    "box": [
+     0.3054,
+     0.2125,
+     0.525,
+     0.5786
+    ],
+    "px": [
+     294,
+     324
+    ],
+    "bytes": 14258
+   },
+   "throw1_135": {
+    "box": [
+     0.3714,
+     0.2107,
+     0.4339,
+     0.55
+    ],
+    "px": [
+     243,
+     308
+    ],
+    "bytes": 13952
+   },
+   "throw2_45": {
+    "box": [
+     0.3071,
+     0.2625,
+     0.4304,
+     0.5286
+    ],
+    "px": [
+     241,
+     296
+    ],
+    "bytes": 13818
+   },
+   "throw2_135": {
+    "box": [
+     0.3804,
+     0.1911,
+     0.35,
+     0.5589
+    ],
+    "px": [
+     196,
+     313
+    ],
+    "bytes": 12846
+   },
+   "fly0_45": {
+    "box": [
+     0.3143,
+     0.1625,
+     0.4375,
+     0.5964
+    ],
+    "px": [
+     245,
+     334
+    ],
+    "bytes": 15020
+   },
+   "fly0_135": {
+    "box": [
+     0.3125,
+     0.2018,
+     0.4393,
+     0.5286
+    ],
+    "px": [
+     246,
+     296
+    ],
+    "bytes": 13614
+   },
+   "fly1_45": {
+    "box": [
+     0.2714,
+     0.0911,
+     0.4375,
+     0.6018
+    ],
+    "px": [
+     245,
+     337
+    ],
+    "bytes": 15952
+   },
+   "fly1_135": {
+    "box": [
+     0.2429,
+     0.1446,
+     0.4768,
+     0.5143
+    ],
+    "px": [
+     267,
+     288
+    ],
+    "bytes": 14622
+   },
+   "fly2_45": {
+    "box": [
+     0.2304,
+     0.1786,
+     0.4804,
+     0.5464
+    ],
+    "px": [
+     269,
+     306
+    ],
+    "bytes": 15294
+   },
+   "fly2_135": {
+    "box": [
+     0.1964,
+     0.2232,
+     0.5196,
+     0.4732
+    ],
+    "px": [
+     291,
+     265
+    ],
+    "bytes": 13956
+   },
+   "ko_0": {
+    "box": [
+     0.2768,
+     0.3089,
+     0.4232,
+     0.4839
+    ],
+    "px": [
+     237,
+     271
+    ],
+    "bytes": 12636
+   },
+   "ko_45": {
+    "box": [
+     0.3089,
+     0.3089,
+     0.3732,
+     0.5089
+    ],
+    "px": [
+     209,
+     285
+    ],
+    "bytes": 12122
+   }
   },
-  "total_sprites": 56,
-  "total_bytes": 918328,
-  "total_mb": 0.876,
-  "characters": {
-    "cat": {
-      "label": "花貓（玩家／南家）",
-      "seat": "south",
-      "role": "player",
-      "table_pitch_deg": 32.0,
-      "table_yaw_deg": -18.0,
-      "facing_on_screen": "front_3q_right",
-      "note": "Standard 32° front-3/4 table perspective for UI/cutscenes/replays",
-      "sprite_count": 14,
-      "total_bytes": 246062,
-      "total_kb": 240.3,
-      "frames": {
-        "table_normal": {
-          "file": "sprites/cat/table_normal.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 18638,
-          "pitch_deg": 32.0,
-          "yaw_deg": -18.0,
-          "fov_deg": 39.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.7381,
-          "bbox_px": [
-            98,
-            185,
-            367,
-            501
-          ],
-          "render_sec": 21.07
-        },
-        "table_hit": {
-          "file": "sprites/cat/table_hit.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 23758,
-          "pitch_deg": 32.0,
-          "yaw_deg": -18.0,
-          "fov_deg": 39.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.7381,
-          "bbox_px": [
-            98,
-            146,
-            380,
-            501
-          ],
-          "render_sec": 21.22
-        },
-        "table_battered": {
-          "file": "sprites/cat/table_battered.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 25836,
-          "pitch_deg": 32.0,
-          "yaw_deg": -18.0,
-          "fov_deg": 39.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.7381,
-          "bbox_px": [
-            98,
-            137,
-            364,
-            501
-          ],
-          "render_sec": 23.91
-        },
-        "brawl_idle_front": {
-          "file": "sprites/cat/brawl_idle_front.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 15294,
-          "pitch_deg": 49.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            117,
-            171,
-            349,
-            407
-          ],
-          "render_sec": 16.22
-        },
-        "brawl_walk_1": {
-          "file": "sprites/cat/brawl_walk_1.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 15996,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            115,
-            128,
-            383,
-            440
-          ],
-          "render_sec": 17.43
-        },
-        "brawl_walk_2": {
-          "file": "sprites/cat/brawl_walk_2.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 15252,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            146,
-            128,
-            338,
-            441
-          ],
-          "render_sec": 16.42
-        },
-        "brawl_walk_3": {
-          "file": "sprites/cat/brawl_walk_3.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 15126,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            163,
-            129,
-            341,
-            455
-          ],
-          "render_sec": 16.46
-        },
-        "brawl_walk_4": {
-          "file": "sprites/cat/brawl_walk_4.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 14712,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            147,
-            129,
-            333,
-            441
-          ],
-          "render_sec": 16.31
-        },
-        "brawl_walk_back_1": {
-          "file": "sprites/cat/brawl_walk_back_1.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 14556,
-          "pitch_deg": 49.3,
-          "yaw_deg": 180.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            165,
-            164,
-            397,
-            427
-          ],
-          "render_sec": 16.64
-        },
-        "brawl_walk_back_2": {
-          "file": "sprites/cat/brawl_walk_back_2.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 13518,
-          "pitch_deg": 49.3,
-          "yaw_deg": 180.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            166,
-            168,
-            384,
-            407
-          ],
-          "render_sec": 16.56
-        },
-        "brawl_throw_windup": {
-          "file": "sprites/cat/brawl_throw_windup.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 17770,
-          "pitch_deg": 49.3,
-          "yaw_deg": -25.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            112,
-            145,
-            420,
-            434
-          ],
-          "render_sec": 18.64,
-          "hand_anchor_x": 0.7595,
-          "hand_anchor_y": 0.4705
-        },
-        "brawl_throw_release": {
-          "file": "sprites/cat/brawl_throw_release.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 17632,
-          "pitch_deg": 49.3,
-          "yaw_deg": -25.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            147,
-            125,
-            411,
-            441
-          ],
-          "render_sec": 18.57,
-          "hand_anchor_x": 0.7528,
-          "hand_anchor_y": 0.424
-        },
-        "brawl_hit": {
-          "file": "sprites/cat/brawl_hit.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 17902,
-          "pitch_deg": 49.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            123,
-            188,
-            368,
-            448
-          ],
-          "render_sec": 15.92
-        },
-        "brawl_battered": {
-          "file": "sprites/cat/brawl_battered.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 20072,
-          "pitch_deg": 49.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            123,
-            182,
-            347,
-            448
-          ],
-          "render_sec": 19.27
-        }
-      }
-    },
-    "fox": {
-      "label": "小狐（左家／西家）",
-      "seat": "west",
-      "role": "left_opponent",
-      "table_pitch_deg": 39.9,
-      "table_yaw_deg": -52.7,
-      "facing_on_screen": "right_toward_table",
-      "sprite_count": 14,
-      "total_bytes": 255722,
-      "total_kb": 249.7,
-      "frames": {
-        "table_normal": {
-          "file": "sprites/fox/table_normal.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 18002,
-          "pitch_deg": 39.9,
-          "yaw_deg": -52.7,
-          "fov_deg": 39.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.7041,
-          "bbox_px": [
-            114,
-            157,
-            371,
-            496
-          ],
-          "render_sec": 22.47
-        },
-        "table_hit": {
-          "file": "sprites/fox/table_hit.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 22386,
-          "pitch_deg": 39.9,
-          "yaw_deg": -52.7,
-          "fov_deg": 39.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.7041,
-          "bbox_px": [
-            113,
-            119,
-            375,
-            489
-          ],
-          "render_sec": 23.25
-        },
-        "table_battered": {
-          "file": "sprites/fox/table_battered.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 21054,
-          "pitch_deg": 39.9,
-          "yaw_deg": -52.7,
-          "fov_deg": 39.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.7041,
-          "bbox_px": [
-            114,
-            136,
-            371,
-            496
-          ],
-          "render_sec": 23.89
-        },
-        "brawl_idle_front": {
-          "file": "sprites/fox/brawl_idle_front.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 16436,
-          "pitch_deg": 49.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            103,
-            155,
-            351,
-            407
-          ],
-          "render_sec": 19.32
-        },
-        "brawl_walk_1": {
-          "file": "sprites/fox/brawl_walk_1.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 17406,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            98,
-            106,
-            384,
-            441
-          ],
-          "render_sec": 20.97
-        },
-        "brawl_walk_2": {
-          "file": "sprites/fox/brawl_walk_2.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 16672,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            118,
-            106,
-            339,
-            453
-          ],
-          "render_sec": 20.19
-        },
-        "brawl_walk_3": {
-          "file": "sprites/fox/brawl_walk_3.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 16602,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            136,
-            107,
-            341,
-            464
-          ],
-          "render_sec": 19.96
-        },
-        "brawl_walk_4": {
-          "file": "sprites/fox/brawl_walk_4.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 16802,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            118,
-            107,
-            335,
-            453
-          ],
-          "render_sec": 20.04
-        },
-        "brawl_walk_back_1": {
-          "file": "sprites/fox/brawl_walk_back_1.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 17092,
-          "pitch_deg": 49.3,
-          "yaw_deg": 180.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            163,
-            143,
-            415,
-            450
-          ],
-          "render_sec": 21.25
-        },
-        "brawl_walk_back_2": {
-          "file": "sprites/fox/brawl_walk_back_2.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 16324,
-          "pitch_deg": 49.3,
-          "yaw_deg": 180.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            170,
-            148,
-            399,
-            419
-          ],
-          "render_sec": 19.72
-        },
-        "brawl_throw_windup": {
-          "file": "sprites/fox/brawl_throw_windup.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 18888,
-          "pitch_deg": 49.3,
-          "yaw_deg": -25.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            97,
-            127,
-            422,
-            434
-          ],
-          "render_sec": 21.6,
-          "hand_anchor_x": 0.7607,
-          "hand_anchor_y": 0.4691
-        },
-        "brawl_throw_release": {
-          "file": "sprites/fox/brawl_throw_release.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 18812,
-          "pitch_deg": 49.3,
-          "yaw_deg": -25.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            120,
-            105,
-            412,
-            441
-          ],
-          "render_sec": 21.61,
-          "hand_anchor_x": 0.7532,
-          "hand_anchor_y": 0.4212
-        },
-        "brawl_hit": {
-          "file": "sprites/fox/brawl_hit.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 21514,
-          "pitch_deg": 49.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            108,
-            167,
-            397,
-            448
-          ],
-          "render_sec": 20.76
-        },
-        "brawl_battered": {
-          "file": "sprites/fox/brawl_battered.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 17732,
-          "pitch_deg": 49.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            110,
-            181,
-            345,
-            448
-          ],
-          "render_sec": 19.03
-        }
-      }
-    },
-    "bear": {
-      "label": "棕熊（對家／北家）",
-      "seat": "north",
-      "role": "top_opponent",
-      "table_pitch_deg": 31.3,
-      "table_yaw_deg": 0.0,
-      "facing_on_screen": "straight_front",
-      "sprite_count": 14,
-      "total_bytes": 241896,
-      "total_kb": 236.2,
-      "frames": {
-        "table_normal": {
-          "file": "sprites/bear/table_normal.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 21164,
-          "pitch_deg": 31.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 39.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.7359,
-          "bbox_px": [
-            126,
-            192,
-            386,
-            503
-          ],
-          "render_sec": 24.19
-        },
-        "table_hit": {
-          "file": "sprites/bear/table_hit.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 25534,
-          "pitch_deg": 31.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 39.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.7359,
-          "bbox_px": [
-            133,
-            149,
-            424,
-            506
-          ],
-          "render_sec": 24.99
-        },
-        "table_battered": {
-          "file": "sprites/bear/table_battered.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 23136,
-          "pitch_deg": 31.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 39.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.7359,
-          "bbox_px": [
-            134,
-            161,
-            368,
-            503
-          ],
-          "render_sec": 25.8
-        },
-        "brawl_idle_front": {
-          "file": "sprites/bear/brawl_idle_front.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 16224,
-          "pitch_deg": 49.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            146,
-            160,
-            365,
-            413
-          ],
-          "render_sec": 19.67
-        },
-        "brawl_walk_1": {
-          "file": "sprites/bear/brawl_walk_1.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 16208,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            150,
-            124,
-            397,
-            451
-          ],
-          "render_sec": 18.97
-        },
-        "brawl_walk_2": {
-          "file": "sprites/bear/brawl_walk_2.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 13606,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            170,
-            126,
-            351,
-            444
-          ],
-          "render_sec": 17.19
-        },
-        "brawl_walk_3": {
-          "file": "sprites/bear/brawl_walk_3.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 14754,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            164,
-            124,
-            347,
-            428
-          ],
-          "render_sec": 17.54
-        },
-        "brawl_walk_4": {
-          "file": "sprites/bear/brawl_walk_4.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 13626,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            171,
-            127,
-            341,
-            441
-          ],
-          "render_sec": 15.88
-        },
-        "brawl_walk_back_1": {
-          "file": "sprites/bear/brawl_walk_back_1.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 14306,
-          "pitch_deg": 49.3,
-          "yaw_deg": 180.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            154,
-            166,
-            352,
-            427
-          ],
-          "render_sec": 17.38
-        },
-        "brawl_walk_back_2": {
-          "file": "sprites/bear/brawl_walk_back_2.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 14180,
-          "pitch_deg": 49.3,
-          "yaw_deg": 180.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            159,
-            167,
-            356,
-            426
-          ],
-          "render_sec": 17.72
-        },
-        "brawl_throw_windup": {
-          "file": "sprites/bear/brawl_throw_windup.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 16118,
-          "pitch_deg": 49.3,
-          "yaw_deg": -25.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            162,
-            153,
-            409,
-            436
-          ],
-          "render_sec": 19.0,
-          "hand_anchor_x": 0.5642,
-          "hand_anchor_y": 0.3815
-        },
-        "brawl_throw_release": {
-          "file": "sprites/bear/brawl_throw_release.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 16982,
-          "pitch_deg": 49.3,
-          "yaw_deg": -25.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            146,
-            124,
-            390,
-            446
-          ],
-          "render_sec": 19.13,
-          "hand_anchor_x": 0.5942,
-          "hand_anchor_y": 0.5602
-        },
-        "brawl_hit": {
-          "file": "sprites/bear/brawl_hit.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 19272,
-          "pitch_deg": 49.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            151,
-            173,
-            408,
-            464
-          ],
-          "render_sec": 19.53
-        },
-        "brawl_battered": {
-          "file": "sprites/bear/brawl_battered.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 16786,
-          "pitch_deg": 49.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            144,
-            201,
-            354,
-            462
-          ],
-          "render_sec": 18.03
-        }
-      }
-    },
-    "rabbit": {
-      "label": "白兔（右家／東家）",
-      "seat": "east",
-      "role": "right_opponent",
-      "table_pitch_deg": 39.9,
-      "table_yaw_deg": 52.7,
-      "facing_on_screen": "left_toward_table",
-      "sprite_count": 14,
-      "total_bytes": 174648,
-      "total_kb": 170.6,
-      "frames": {
-        "table_normal": {
-          "file": "sprites/rabbit/table_normal.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 13276,
-          "pitch_deg": 39.9,
-          "yaw_deg": 52.7,
-          "fov_deg": 39.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.7003,
-          "bbox_px": [
-            92,
-            198,
-            362,
-            518
-          ],
-          "render_sec": 24.66
-        },
-        "table_hit": {
-          "file": "sprites/rabbit/table_hit.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 17632,
-          "pitch_deg": 39.9,
-          "yaw_deg": 52.7,
-          "fov_deg": 39.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.7003,
-          "bbox_px": [
-            92,
-            118,
-            330,
-            518
-          ],
-          "render_sec": 25.18
-        },
-        "table_battered": {
-          "file": "sprites/rabbit/table_battered.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 17100,
-          "pitch_deg": 39.9,
-          "yaw_deg": 52.7,
-          "fov_deg": 39.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.7003,
-          "bbox_px": [
-            92,
-            176,
-            365,
-            518
-          ],
-          "render_sec": 26.28
-        },
-        "brawl_idle_front": {
-          "file": "sprites/rabbit/brawl_idle_front.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 12774,
-          "pitch_deg": 49.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            119,
-            135,
-            391,
-            415
-          ],
-          "render_sec": 23.21
-        },
-        "brawl_walk_1": {
-          "file": "sprites/rabbit/brawl_walk_1.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 9158,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            118,
-            104,
-            368,
-            455
-          ],
-          "render_sec": 21.28
-        },
-        "brawl_walk_2": {
-          "file": "sprites/rabbit/brawl_walk_2.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 7268,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            144,
-            106,
-            328,
-            443
-          ],
-          "render_sec": 18.54
-        },
-        "brawl_walk_3": {
-          "file": "sprites/rabbit/brawl_walk_3.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 8896,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            124,
-            101,
-            367,
-            417
-          ],
-          "render_sec": 19.98
-        },
-        "brawl_walk_4": {
-          "file": "sprites/rabbit/brawl_walk_4.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 7172,
-          "pitch_deg": 49.3,
-          "yaw_deg": -58.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            145,
-            106,
-            330,
-            439
-          ],
-          "render_sec": 18.44
-        },
-        "brawl_walk_back_1": {
-          "file": "sprites/rabbit/brawl_walk_back_1.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 11710,
-          "pitch_deg": 49.3,
-          "yaw_deg": 180.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            116,
-            144,
-            402,
-            416
-          ],
-          "render_sec": 24.72
-        },
-        "brawl_walk_back_2": {
-          "file": "sprites/rabbit/brawl_walk_back_2.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 11864,
-          "pitch_deg": 49.3,
-          "yaw_deg": 180.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            112,
-            144,
-            398,
-            416
-          ],
-          "render_sec": 24.48
-        },
-        "brawl_throw_windup": {
-          "file": "sprites/rabbit/brawl_throw_windup.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 13662,
-          "pitch_deg": 49.3,
-          "yaw_deg": -25.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            89,
-            99,
-            474,
-            455
-          ],
-          "render_sec": 24.37,
-          "hand_anchor_x": 0.8462,
-          "hand_anchor_y": 0.329
-        },
-        "brawl_throw_release": {
-          "file": "sprites/rabbit/brawl_throw_release.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 12456,
-          "pitch_deg": 49.3,
-          "yaw_deg": -25.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            146,
-            123,
-            447,
-            465
-          ],
-          "render_sec": 24.49,
-          "hand_anchor_x": 0.8111,
-          "hand_anchor_y": 0.4378
-        },
-        "brawl_hit": {
-          "file": "sprites/rabbit/brawl_hit.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 15732,
-          "pitch_deg": 49.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            106,
-            166,
-            341,
-            502
-          ],
-          "render_sec": 22.19
-        },
-        "brawl_battered": {
-          "file": "sprites/rabbit/brawl_battered.webp",
-          "width": 512,
-          "height": 576,
-          "bytes": 15948,
-          "pitch_deg": 49.3,
-          "yaw_deg": 0.0,
-          "fov_deg": 45.0,
-          "anchor_x": 0.5,
-          "anchor_y": 0.6572,
-          "bbox_px": [
-            134,
-            201,
-            378,
-            502
-          ],
-          "render_sec": 23.74
-        }
-      }
-    }
+  "rabbit": {
+   "table_normal": {
+    "box": [
+     0.2729,
+     0.2583,
+     0.4521,
+     0.6458
+    ],
+    "px": [
+     434,
+     620
+    ],
+    "bytes": 56548
+   },
+   "table_normal_s": {
+    "box": [
+     0.2885,
+     0.2573,
+     0.4938,
+     0.6698
+    ],
+    "px": [
+     474,
+     643
+    ],
+    "bytes": 55958
+   },
+   "table_smug": {
+    "box": [
+     0.2225,
+     0.2313,
+     0.5525,
+     0.675
+    ],
+    "px": [
+     442,
+     540
+    ],
+    "bytes": 44714
+   },
+   "table_smug_s": {
+    "box": [
+     0.2313,
+     0.2112,
+     0.5487,
+     0.7137
+    ],
+    "px": [
+     439,
+     571
+    ],
+    "bytes": 43968
+   },
+   "table_nervous": {
+    "box": [
+     0.31,
+     0.2812,
+     0.3812,
+     0.6238
+    ],
+    "px": [
+     305,
+     499
+    ],
+    "bytes": 33560
+   },
+   "table_nervous_s": {
+    "box": [
+     0.3237,
+     0.2787,
+     0.4075,
+     0.6338
+    ],
+    "px": [
+     326,
+     507
+    ],
+    "bytes": 34488
+   },
+   "table_hit": {
+    "box": [
+     0.11,
+     0.2863,
+     0.7937,
+     0.6238
+    ],
+    "px": [
+     635,
+     499
+    ],
+    "bytes": 43922
+   },
+   "table_hit_s": {
+    "box": [
+     0.1437,
+     0.2712,
+     0.7388,
+     0.66
+    ],
+    "px": [
+     591,
+     528
+    ],
+    "bytes": 42032
+   },
+   "idle_0": {
+    "box": [
+     0.2875,
+     0.2304,
+     0.4214,
+     0.5375
+    ],
+    "px": [
+     236,
+     301
+    ],
+    "bytes": 13578
+   },
+   "idle_45": {
+    "box": [
+     0.325,
+     0.2089,
+     0.3732,
+     0.5768
+    ],
+    "px": [
+     209,
+     323
+    ],
+    "bytes": 11076
+   },
+   "idle_90": {
+    "box": [
+     0.35,
+     0.1946,
+     0.3304,
+     0.5893
+    ],
+    "px": [
+     185,
+     330
+    ],
+    "bytes": 9966
+   },
+   "idle_135": {
+    "box": [
+     0.3554,
+     0.2089,
+     0.3554,
+     0.5607
+    ],
+    "px": [
+     199,
+     314
+    ],
+    "bytes": 11406
+   },
+   "idle_180": {
+    "box": [
+     0.2982,
+     0.2393,
+     0.4071,
+     0.5107
+    ],
+    "px": [
+     228,
+     286
+    ],
+    "bytes": 12146
+   },
+   "walk0_0": {
+    "box": [
+     0.2982,
+     0.2446,
+     0.4268,
+     0.5107
+    ],
+    "px": [
+     239,
+     286
+    ],
+    "bytes": 12190
+   },
+   "walk0_45": {
+    "box": [
+     0.3232,
+     0.2107,
+     0.4018,
+     0.5696
+    ],
+    "px": [
+     225,
+     319
+    ],
+    "bytes": 10640
+   },
+   "walk0_90": {
+    "box": [
+     0.3518,
+     0.1821,
+     0.3536,
+     0.5982
+    ],
+    "px": [
+     198,
+     335
+    ],
+    "bytes": 9834
+   },
+   "walk0_135": {
+    "box": [
+     0.3679,
+     0.1857,
+     0.35,
+     0.5804
+    ],
+    "px": [
+     196,
+     325
+    ],
+    "bytes": 11706
+   },
+   "walk0_180": {
+    "box": [
+     0.2893,
+     0.2161,
+     0.4018,
+     0.5321
+    ],
+    "px": [
+     225,
+     298
+    ],
+    "bytes": 12106
+   },
+   "walk1_0": {
+    "box": [
+     0.2946,
+     0.2411,
+     0.4214,
+     0.5125
+    ],
+    "px": [
+     236,
+     287
+    ],
+    "bytes": 12294
+   },
+   "walk1_45": {
+    "box": [
+     0.325,
+     0.2179,
+     0.4054,
+     0.5411
+    ],
+    "px": [
+     227,
+     303
+    ],
+    "bytes": 10916
+   },
+   "walk1_90": {
+    "box": [
+     0.3429,
+     0.1875,
+     0.3625,
+     0.5929
+    ],
+    "px": [
+     203,
+     332
+    ],
+    "bytes": 9864
+   },
+   "walk1_135": {
+    "box": [
+     0.3696,
+     0.1857,
+     0.3446,
+     0.5929
+    ],
+    "px": [
+     193,
+     332
+    ],
+    "bytes": 11398
+   },
+   "walk1_180": {
+    "box": [
+     0.2982,
+     0.2143,
+     0.4,
+     0.5464
+    ],
+    "px": [
+     224,
+     306
+    ],
+    "bytes": 12138
+   },
+   "walk2_0": {
+    "box": [
+     0.2857,
+     0.2464,
+     0.4196,
+     0.5304
+    ],
+    "px": [
+     235,
+     297
+    ],
+    "bytes": 12582
+   },
+   "walk2_45": {
+    "box": [
+     0.3286,
+     0.2286,
+     0.4,
+     0.525
+    ],
+    "px": [
+     224,
+     294
+    ],
+    "bytes": 11470
+   },
+   "walk2_90": {
+    "box": [
+     0.3393,
+     0.1982,
+     0.3661,
+     0.5839
+    ],
+    "px": [
+     205,
+     327
+    ],
+    "bytes": 9592
+   },
+   "walk2_135": {
+    "box": [
+     0.35,
+     0.1946,
+     0.3661,
+     0.5929
+    ],
+    "px": [
+     205,
+     332
+    ],
+    "bytes": 11850
+   },
+   "walk2_180": {
+    "box": [
+     0.3107,
+     0.2196,
+     0.3982,
+     0.5518
+    ],
+    "px": [
+     223,
+     309
+    ],
+    "bytes": 11930
+   },
+   "walk3_0": {
+    "box": [
+     0.2768,
+     0.2429,
+     0.4232,
+     0.5268
+    ],
+    "px": [
+     237,
+     295
+    ],
+    "bytes": 12542
+   },
+   "walk3_45": {
+    "box": [
+     0.3286,
+     0.2232,
+     0.3911,
+     0.5161
+    ],
+    "px": [
+     219,
+     289
+    ],
+    "bytes": 10802
+   },
+   "walk3_90": {
+    "box": [
+     0.3429,
+     0.1929,
+     0.3643,
+     0.5679
+    ],
+    "px": [
+     204,
+     318
+    ],
+    "bytes": 9492
+   },
+   "walk3_135": {
+    "box": [
+     0.3661,
+     0.1911,
+     0.3625,
+     0.5786
+    ],
+    "px": [
+     203,
+     324
+    ],
+    "bytes": 11642
+   },
+   "walk3_180": {
+    "box": [
+     0.3125,
+     0.2125,
+     0.4036,
+     0.5464
+    ],
+    "px": [
+     226,
+     306
+    ],
+    "bytes": 11864
+   },
+   "walk4_0": {
+    "box": [
+     0.275,
+     0.2464,
+     0.4268,
+     0.5089
+    ],
+    "px": [
+     239,
+     285
+    ],
+    "bytes": 12660
+   },
+   "walk4_45": {
+    "box": [
+     0.3286,
+     0.2179,
+     0.3804,
+     0.5268
+    ],
+    "px": [
+     213,
+     295
+    ],
+    "bytes": 10222
+   },
+   "walk4_90": {
+    "box": [
+     0.3536,
+     0.1929,
+     0.3536,
+     0.5607
+    ],
+    "px": [
+     198,
+     314
+    ],
+    "bytes": 9434
+   },
+   "walk4_135": {
+    "box": [
+     0.3714,
+     0.1911,
+     0.3661,
+     0.5643
+    ],
+    "px": [
+     205,
+     316
+    ],
+    "bytes": 11450
+   },
+   "walk4_180": {
+    "box": [
+     0.3107,
+     0.2161,
+     0.4036,
+     0.5304
+    ],
+    "px": [
+     226,
+     297
+    ],
+    "bytes": 12246
+   },
+   "walk5_0": {
+    "box": [
+     0.2804,
+     0.2429,
+     0.4268,
+     0.5125
+    ],
+    "px": [
+     239,
+     287
+    ],
+    "bytes": 12438
+   },
+   "walk5_45": {
+    "box": [
+     0.3286,
+     0.2143,
+     0.3732,
+     0.5536
+    ],
+    "px": [
+     209,
+     310
+    ],
+    "bytes": 10262
+   },
+   "walk5_90": {
+    "box": [
+     0.3625,
+     0.1929,
+     0.3411,
+     0.5625
+    ],
+    "px": [
+     191,
+     315
+    ],
+    "bytes": 9710
+   },
+   "walk5_135": {
+    "box": [
+     0.3714,
+     0.1982,
+     0.3661,
+     0.5429
+    ],
+    "px": [
+     205,
+     304
+    ],
+    "bytes": 11438
+   },
+   "walk5_180": {
+    "box": [
+     0.3018,
+     0.2179,
+     0.4036,
+     0.5429
+    ],
+    "px": [
+     226,
+     304
+    ],
+    "bytes": 12112
+   },
+   "walk6_0": {
+    "box": [
+     0.2911,
+     0.2482,
+     0.425,
+     0.525
+    ],
+    "px": [
+     238,
+     294
+    ],
+    "bytes": 12306
+   },
+   "walk6_45": {
+    "box": [
+     0.3286,
+     0.2179,
+     0.375,
+     0.5679
+    ],
+    "px": [
+     210,
+     318
+    ],
+    "bytes": 10488
+   },
+   "walk6_90": {
+    "box": [
+     0.3679,
+     0.1964,
+     0.3321,
+     0.5625
+    ],
+    "px": [
+     186,
+     315
+    ],
+    "bytes": 10224
+   },
+   "walk6_135": {
+    "box": [
+     0.3643,
+     0.2036,
+     0.3661,
+     0.5357
+    ],
+    "px": [
+     205,
+     300
+    ],
+    "bytes": 11514
+   },
+   "walk6_180": {
+    "box": [
+     0.2929,
+     0.2214,
+     0.4,
+     0.5482
+    ],
+    "px": [
+     224,
+     307
+    ],
+    "bytes": 12104
+   },
+   "walk7_0": {
+    "box": [
+     0.2982,
+     0.2446,
+     0.425,
+     0.5268
+    ],
+    "px": [
+     238,
+     295
+    ],
+    "bytes": 12686
+   },
+   "walk7_45": {
+    "box": [
+     0.325,
+     0.2107,
+     0.3893,
+     0.575
+    ],
+    "px": [
+     218,
+     322
+    ],
+    "bytes": 10472
+   },
+   "walk7_90": {
+    "box": [
+     0.3625,
+     0.1857,
+     0.3393,
+     0.5804
+    ],
+    "px": [
+     190,
+     325
+    ],
+    "bytes": 9982
+   },
+   "walk7_135": {
+    "box": [
+     0.3625,
+     0.1929,
+     0.3607,
+     0.5446
+    ],
+    "px": [
+     202,
+     305
+    ],
+    "bytes": 11420
+   },
+   "walk7_180": {
+    "box": [
+     0.2857,
+     0.2161,
+     0.4036,
+     0.5446
+    ],
+    "px": [
+     226,
+     305
+    ],
+    "bytes": 12136
+   },
+   "punch0_45": {
+    "box": [
+     0.3125,
+     0.1982,
+     0.3821,
+     0.5911
+    ],
+    "px": [
+     214,
+     331
+    ],
+    "bytes": 11602
+   },
+   "punch0_135": {
+    "box": [
+     0.3232,
+     0.2196,
+     0.3679,
+     0.5268
+    ],
+    "px": [
+     206,
+     295
+    ],
+    "bytes": 10848
+   },
+   "punch1_45": {
+    "box": [
+     0.3375,
+     0.2357,
+     0.5304,
+     0.5536
+    ],
+    "px": [
+     297,
+     310
+    ],
+    "bytes": 11382
+   },
+   "punch1_135": {
+    "box": [
+     0.3732,
+     0.1911,
+     0.3518,
+     0.5464
+    ],
+    "px": [
+     197,
+     306
+    ],
+    "bytes": 11556
+   },
+   "punch2_45": {
+    "box": [
+     0.325,
+     0.2161,
+     0.3964,
+     0.5732
+    ],
+    "px": [
+     222,
+     321
+    ],
+    "bytes": 11216
+   },
+   "punch2_135": {
+    "box": [
+     0.3679,
+     0.2,
+     0.3536,
+     0.5393
+    ],
+    "px": [
+     198,
+     302
+    ],
+    "bytes": 11700
+   },
+   "throw0_45": {
+    "box": [
+     0.2661,
+     0.1768,
+     0.4089,
+     0.6143
+    ],
+    "px": [
+     229,
+     344
+    ],
+    "bytes": 12290
+   },
+   "throw0_135": {
+    "box": [
+     0.2875,
+     0.2054,
+     0.4,
+     0.5518
+    ],
+    "px": [
+     224,
+     309
+    ],
+    "bytes": 11262
+   },
+   "throw1_45": {
+    "box": [
+     0.325,
+     0.225,
+     0.5054,
+     0.5661
+    ],
+    "px": [
+     283,
+     317
+    ],
+    "bytes": 11936
+   },
+   "throw1_135": {
+    "box": [
+     0.3732,
+     0.2,
+     0.4321,
+     0.5482
+    ],
+    "px": [
+     242,
+     307
+    ],
+    "bytes": 12134
+   },
+   "throw2_45": {
+    "box": [
+     0.3321,
+     0.2732,
+     0.4304,
+     0.5179
+    ],
+    "px": [
+     241,
+     290
+    ],
+    "bytes": 11298
+   },
+   "throw2_135": {
+    "box": [
+     0.3804,
+     0.1893,
+     0.3821,
+     0.5589
+    ],
+    "px": [
+     214,
+     313
+    ],
+    "bytes": 11806
+   },
+   "fly0_45": {
+    "box": [
+     0.1857,
+     0.1607,
+     0.5714,
+     0.5982
+    ],
+    "px": [
+     320,
+     335
+    ],
+    "bytes": 15782
+   },
+   "fly0_135": {
+    "box": [
+     0.2482,
+     0.1786,
+     0.5339,
+     0.5411
+    ],
+    "px": [
+     299,
+     303
+    ],
+    "bytes": 13048
+   },
+   "fly1_45": {
+    "box": [
+     0.1143,
+     0.0857,
+     0.6054,
+     0.6071
+    ],
+    "px": [
+     339,
+     340
+    ],
+    "bytes": 16414
+   },
+   "fly1_135": {
+    "box": [
+     0.1964,
+     0.1429,
+     0.5232,
+     0.5196
+    ],
+    "px": [
+     293,
+     291
+    ],
+    "bytes": 12700
+   },
+   "fly2_45": {
+    "box": [
+     0.0821,
+     0.1643,
+     0.6286,
+     0.5607
+    ],
+    "px": [
+     352,
+     314
+    ],
+    "bytes": 15350
+   },
+   "fly2_135": {
+    "box": [
+     0.1625,
+     0.2232,
+     0.5536,
+     0.4821
+    ],
+    "px": [
+     310,
+     270
+    ],
+    "bytes": 12226
+   },
+   "ko_0": {
+    "box": [
+     0.1643,
+     0.2946,
+     0.6911,
+     0.4982
+    ],
+    "px": [
+     387,
+     279
+    ],
+    "bytes": 13778
+   },
+   "ko_45": {
+    "box": [
+     0.2893,
+     0.3089,
+     0.4964,
+     0.5089
+    ],
+    "px": [
+     278,
+     285
+    ],
+    "bytes": 11868
+   }
+  },
+  "bear": {
+   "table_normal": {
+    "box": [
+     0.3063,
+     0.2729,
+     0.3917,
+     0.6312
+    ],
+    "px": [
+     376,
+     606
+    ],
+    "bytes": 54334
+   },
+   "table_normal_s": {
+    "box": [
+     0.3156,
+     0.2708,
+     0.4667,
+     0.6562
+    ],
+    "px": [
+     448,
+     630
+    ],
+    "bytes": 52534
+   },
+   "table_smug": {
+    "box": [
+     0.2275,
+     0.26,
+     0.5413,
+     0.6462
+    ],
+    "px": [
+     433,
+     517
+    ],
+    "bytes": 38520
+   },
+   "table_smug_s": {
+    "box": [
+     0.2687,
+     0.2512,
+     0.5112,
+     0.6737
+    ],
+    "px": [
+     409,
+     539
+    ],
+    "bytes": 37910
+   },
+   "table_nervous": {
+    "box": [
+     0.3063,
+     0.2988,
+     0.3912,
+     0.6062
+    ],
+    "px": [
+     313,
+     485
+    ],
+    "bytes": 33676
+   },
+   "table_nervous_s": {
+    "box": [
+     0.3113,
+     0.2975,
+     0.42,
+     0.615
+    ],
+    "px": [
+     336,
+     492
+    ],
+    "bytes": 34248
+   },
+   "table_hit": {
+    "box": [
+     0.2,
+     0.2925,
+     0.5975,
+     0.6175
+    ],
+    "px": [
+     478,
+     494
+    ],
+    "bytes": 37712
+   },
+   "table_hit_s": {
+    "box": [
+     0.2412,
+     0.3013,
+     0.5487,
+     0.63
+    ],
+    "px": [
+     439,
+     504
+    ],
+    "bytes": 36788
+   },
+   "idle_0": {
+    "box": [
+     0.3214,
+     0.25,
+     0.3625,
+     0.5179
+    ],
+    "px": [
+     203,
+     290
+    ],
+    "bytes": 12458
+   },
+   "idle_45": {
+    "box": [
+     0.3357,
+     0.2179,
+     0.3446,
+     0.5679
+    ],
+    "px": [
+     193,
+     318
+    ],
+    "bytes": 12066
+   },
+   "idle_90": {
+    "box": [
+     0.3554,
+     0.2,
+     0.35,
+     0.5839
+    ],
+    "px": [
+     196,
+     327
+    ],
+    "bytes": 11236
+   },
+   "idle_135": {
+    "box": [
+     0.3464,
+     0.2179,
+     0.3357,
+     0.5518
+    ],
+    "px": [
+     188,
+     309
+    ],
+    "bytes": 11698
+   },
+   "idle_180": {
+    "box": [
+     0.3196,
+     0.2411,
+     0.3571,
+     0.5089
+    ],
+    "px": [
+     200,
+     285
+    ],
+    "bytes": 11514
+   },
+   "walk0_0": {
+    "box": [
+     0.3268,
+     0.2589,
+     0.3696,
+     0.4964
+    ],
+    "px": [
+     207,
+     278
+    ],
+    "bytes": 12088
+   },
+   "walk0_45": {
+    "box": [
+     0.3321,
+     0.2161,
+     0.3768,
+     0.5643
+    ],
+    "px": [
+     211,
+     316
+    ],
+    "bytes": 11808
+   },
+   "walk0_90": {
+    "box": [
+     0.3643,
+     0.1857,
+     0.3643,
+     0.5946
+    ],
+    "px": [
+     204,
+     333
+    ],
+    "bytes": 11384
+   },
+   "walk0_135": {
+    "box": [
+     0.3607,
+     0.1929,
+     0.3286,
+     0.5732
+    ],
+    "px": [
+     184,
+     321
+    ],
+    "bytes": 11466
+   },
+   "walk0_180": {
+    "box": [
+     0.3125,
+     0.2232,
+     0.3536,
+     0.525
+    ],
+    "px": [
+     198,
+     294
+    ],
+    "bytes": 11632
+   },
+   "walk1_0": {
+    "box": [
+     0.3232,
+     0.2607,
+     0.3679,
+     0.4929
+    ],
+    "px": [
+     206,
+     276
+    ],
+    "bytes": 11824
+   },
+   "walk1_45": {
+    "box": [
+     0.3339,
+     0.225,
+     0.3696,
+     0.5339
+    ],
+    "px": [
+     207,
+     299
+    ],
+    "bytes": 11734
+   },
+   "walk1_90": {
+    "box": [
+     0.3571,
+     0.1911,
+     0.3732,
+     0.5893
+    ],
+    "px": [
+     209,
+     330
+    ],
+    "bytes": 11330
+   },
+   "walk1_135": {
+    "box": [
+     0.3625,
+     0.1929,
+     0.3304,
+     0.5857
+    ],
+    "px": [
+     185,
+     328
+    ],
+    "bytes": 11776
+   },
+   "walk1_180": {
+    "box": [
+     0.3196,
+     0.225,
+     0.3536,
+     0.5357
+    ],
+    "px": [
+     198,
+     300
+    ],
+    "bytes": 11840
+   },
+   "walk2_0": {
+    "box": [
+     0.3143,
+     0.2661,
+     0.3643,
+     0.5107
+    ],
+    "px": [
+     204,
+     286
+    ],
+    "bytes": 12084
+   },
+   "walk2_45": {
+    "box": [
+     0.3375,
+     0.2375,
+     0.3607,
+     0.5161
+    ],
+    "px": [
+     202,
+     289
+    ],
+    "bytes": 11792
+   },
+   "walk2_90": {
+    "box": [
+     0.3536,
+     0.2018,
+     0.3768,
+     0.5804
+    ],
+    "px": [
+     211,
+     325
+    ],
+    "bytes": 11082
+   },
+   "walk2_135": {
+    "box": [
+     0.35,
+     0.2,
+     0.3482,
+     0.5875
+    ],
+    "px": [
+     195,
+     329
+    ],
+    "bytes": 12122
+   },
+   "walk2_180": {
+    "box": [
+     0.3321,
+     0.2304,
+     0.35,
+     0.5411
+    ],
+    "px": [
+     196,
+     303
+    ],
+    "bytes": 11726
+   },
+   "walk3_0": {
+    "box": [
+     0.3036,
+     0.2607,
+     0.3679,
+     0.5089
+    ],
+    "px": [
+     206,
+     285
+    ],
+    "bytes": 11936
+   },
+   "walk3_45": {
+    "box": [
+     0.3393,
+     0.2304,
+     0.3536,
+     0.5089
+    ],
+    "px": [
+     198,
+     285
+    ],
+    "bytes": 11688
+   },
+   "walk3_90": {
+    "box": [
+     0.3571,
+     0.1982,
+     0.375,
+     0.5625
+    ],
+    "px": [
+     210,
+     315
+    ],
+    "bytes": 10990
+   },
+   "walk3_135": {
+    "box": [
+     0.3661,
+     0.1964,
+     0.3393,
+     0.5732
+    ],
+    "px": [
+     190,
+     321
+    ],
+    "bytes": 11762
+   },
+   "walk3_180": {
+    "box": [
+     0.3393,
+     0.225,
+     0.3518,
+     0.5339
+    ],
+    "px": [
+     197,
+     299
+    ],
+    "bytes": 11354
+   },
+   "walk4_0": {
+    "box": [
+     0.3,
+     0.2589,
+     0.3696,
+     0.4964
+    ],
+    "px": [
+     207,
+     278
+    ],
+    "bytes": 12026
+   },
+   "walk4_45": {
+    "box": [
+     0.3393,
+     0.2232,
+     0.3554,
+     0.5214
+    ],
+    "px": [
+     199,
+     292
+    ],
+    "bytes": 11134
+   },
+   "walk4_90": {
+    "box": [
+     0.3643,
+     0.1964,
+     0.3661,
+     0.5571
+    ],
+    "px": [
+     205,
+     312
+    ],
+    "bytes": 10924
+   },
+   "walk4_135": {
+    "box": [
+     0.3714,
+     0.2,
+     0.3357,
+     0.5554
+    ],
+    "px": [
+     188,
+     311
+    ],
+    "bytes": 11218
+   },
+   "walk4_180": {
+    "box": [
+     0.3393,
+     0.2232,
+     0.3536,
+     0.5232
+    ],
+    "px": [
+     198,
+     293
+    ],
+    "bytes": 11558
+   },
+   "walk5_0": {
+    "box": [
+     0.3054,
+     0.2589,
+     0.3679,
+     0.4964
+    ],
+    "px": [
+     206,
+     278
+    ],
+    "bytes": 12168
+   },
+   "walk5_45": {
+    "box": [
+     0.3393,
+     0.2196,
+     0.3661,
+     0.5482
+    ],
+    "px": [
+     205,
+     307
+    ],
+    "bytes": 11282
+   },
+   "walk5_90": {
+    "box": [
+     0.3732,
+     0.1964,
+     0.3554,
+     0.5589
+    ],
+    "px": [
+     199,
+     313
+    ],
+    "bytes": 10998
+   },
+   "walk5_135": {
+    "box": [
+     0.3714,
+     0.2071,
+     0.3321,
+     0.5339
+    ],
+    "px": [
+     186,
+     299
+    ],
+    "bytes": 11320
+   },
+   "walk5_180": {
+    "box": [
+     0.3339,
+     0.2268,
+     0.35,
+     0.5339
+    ],
+    "px": [
+     196,
+     299
+    ],
+    "bytes": 11614
+   },
+   "walk6_0": {
+    "box": [
+     0.3179,
+     0.2643,
+     0.3625,
+     0.5089
+    ],
+    "px": [
+     203,
+     285
+    ],
+    "bytes": 11830
+   },
+   "walk6_45": {
+    "box": [
+     0.3375,
+     0.2232,
+     0.3732,
+     0.5625
+    ],
+    "px": [
+     209,
+     315
+    ],
+    "bytes": 11422
+   },
+   "walk6_90": {
+    "box": [
+     0.375,
+     0.2,
+     0.35,
+     0.5589
+    ],
+    "px": [
+     196,
+     313
+    ],
+    "bytes": 11044
+   },
+   "walk6_135": {
+    "box": [
+     0.3661,
+     0.2125,
+     0.3286,
+     0.525
+    ],
+    "px": [
+     184,
+     294
+    ],
+    "bytes": 11474
+   },
+   "walk6_180": {
+    "box": [
+     0.325,
+     0.2321,
+     0.3464,
+     0.5375
+    ],
+    "px": [
+     194,
+     301
+    ],
+    "bytes": 11346
+   },
+   "walk7_0": {
+    "box": [
+     0.325,
+     0.2607,
+     0.3661,
+     0.5107
+    ],
+    "px": [
+     205,
+     286
+    ],
+    "bytes": 11950
+   },
+   "walk7_45": {
+    "box": [
+     0.3339,
+     0.2161,
+     0.3804,
+     0.5696
+    ],
+    "px": [
+     213,
+     319
+    ],
+    "bytes": 11820
+   },
+   "walk7_90": {
+    "box": [
+     0.3732,
+     0.1893,
+     0.3536,
+     0.5768
+    ],
+    "px": [
+     198,
+     323
+    ],
+    "bytes": 11244
+   },
+   "walk7_135": {
+    "box": [
+     0.3607,
+     0.2018,
+     0.3286,
+     0.5357
+    ],
+    "px": [
+     184,
+     300
+    ],
+    "bytes": 11758
+   },
+   "walk7_180": {
+    "box": [
+     0.3143,
+     0.2268,
+     0.35,
+     0.5339
+    ],
+    "px": [
+     196,
+     299
+    ],
+    "bytes": 11392
+   },
+   "punch0_45": {
+    "box": [
+     0.3214,
+     0.2054,
+     0.3429,
+     0.5839
+    ],
+    "px": [
+     192,
+     327
+    ],
+    "bytes": 11830
+   },
+   "punch0_135": {
+    "box": [
+     0.3232,
+     0.2321,
+     0.3482,
+     0.5054
+    ],
+    "px": [
+     195,
+     283
+    ],
+    "bytes": 11608
+   },
+   "punch1_45": {
+    "box": [
+     0.3482,
+     0.2429,
+     0.5196,
+     0.5464
+    ],
+    "px": [
+     291,
+     306
+    ],
+    "bytes": 12718
+   },
+   "punch1_135": {
+    "box": [
+     0.3696,
+     0.1982,
+     0.3214,
+     0.5393
+    ],
+    "px": [
+     180,
+     302
+    ],
+    "bytes": 11458
+   },
+   "punch2_45": {
+    "box": [
+     0.3357,
+     0.2232,
+     0.3857,
+     0.5661
+    ],
+    "px": [
+     216,
+     317
+    ],
+    "bytes": 11672
+   },
+   "punch2_135": {
+    "box": [
+     0.3589,
+     0.2107,
+     0.3339,
+     0.5268
+    ],
+    "px": [
+     187,
+     295
+    ],
+    "bytes": 11608
+   },
+   "throw0_45": {
+    "box": [
+     0.2661,
+     0.1768,
+     0.3839,
+     0.6143
+    ],
+    "px": [
+     215,
+     344
+    ],
+    "bytes": 13562
+   },
+   "throw0_135": {
+    "box": [
+     0.2875,
+     0.2054,
+     0.3893,
+     0.5429
+    ],
+    "px": [
+     218,
+     304
+    ],
+    "bytes": 12260
+   },
+   "throw1_45": {
+    "box": [
+     0.3357,
+     0.2321,
+     0.4946,
+     0.5589
+    ],
+    "px": [
+     277,
+     313
+    ],
+    "bytes": 13586
+   },
+   "throw1_135": {
+    "box": [
+     0.3696,
+     0.2071,
+     0.4357,
+     0.5411
+    ],
+    "px": [
+     244,
+     303
+    ],
+    "bytes": 13480
+   },
+   "throw2_45": {
+    "box": [
+     0.3411,
+     0.2839,
+     0.4018,
+     0.5071
+    ],
+    "px": [
+     225,
+     284
+    ],
+    "bytes": 12390
+   },
+   "throw2_135": {
+    "box": [
+     0.3804,
+     0.1964,
+     0.3554,
+     0.5518
+    ],
+    "px": [
+     199,
+     309
+    ],
+    "bytes": 11936
+   },
+   "fly0_45": {
+    "box": [
+     0.3161,
+     0.1804,
+     0.4357,
+     0.5786
+    ],
+    "px": [
+     244,
+     324
+    ],
+    "bytes": 14312
+   },
+   "fly0_135": {
+    "box": [
+     0.3107,
+     0.2054,
+     0.4411,
+     0.5036
+    ],
+    "px": [
+     247,
+     282
+    ],
+    "bytes": 12822
+   },
+   "fly1_45": {
+    "box": [
+     0.2714,
+     0.1036,
+     0.4375,
+     0.5893
+    ],
+    "px": [
+     245,
+     330
+    ],
+    "bytes": 14996
+   },
+   "fly1_135": {
+    "box": [
+     0.2607,
+     0.1446,
+     0.4589,
+     0.5071
+    ],
+    "px": [
+     257,
+     284
+    ],
+    "bytes": 13766
+   },
+   "fly2_45": {
+    "box": [
+     0.2321,
+     0.1839,
+     0.4786,
+     0.5411
+    ],
+    "px": [
+     268,
+     303
+    ],
+    "bytes": 13856
+   },
+   "fly2_135": {
+    "box": [
+     0.2161,
+     0.2232,
+     0.5,
+     0.4714
+    ],
+    "px": [
+     280,
+     264
+    ],
+    "bytes": 12718
+   },
+   "ko_0": {
+    "box": [
+     0.3196,
+     0.3321,
+     0.3857,
+     0.4607
+    ],
+    "px": [
+     216,
+     258
+    ],
+    "bytes": 11146
+   },
+   "ko_45": {
+    "box": [
+     0.3393,
+     0.3286,
+     0.3482,
+     0.4893
+    ],
+    "px": [
+     195,
+     274
+    ],
+    "bytes": 10408
+   }
+  },
+  "fox": {
+   "table_normal": {
+    "box": [
+     0.2448,
+     0.2146,
+     0.4531,
+     0.6896
+    ],
+    "px": [
+     435,
+     662
+    ],
+    "bytes": 55852
+   },
+   "table_normal_s": {
+    "box": [
+     0.2208,
+     0.2177,
+     0.5615,
+     0.7094
+    ],
+    "px": [
+     539,
+     681
+    ],
+    "bytes": 57998
+   },
+   "table_smug": {
+    "box": [
+     0.2275,
+     0.2175,
+     0.5413,
+     0.6887
+    ],
+    "px": [
+     433,
+     551
+    ],
+    "bytes": 39872
+   },
+   "table_smug_s": {
+    "box": [
+     0.2188,
+     0.2112,
+     0.5613,
+     0.7137
+    ],
+    "px": [
+     449,
+     571
+    ],
+    "bytes": 40064
+   },
+   "table_nervous": {
+    "box": [
+     0.2437,
+     0.265,
+     0.4863,
+     0.64
+    ],
+    "px": [
+     389,
+     512
+    ],
+    "bytes": 35898
+   },
+   "table_nervous_s": {
+    "box": [
+     0.2188,
+     0.2625,
+     0.5125,
+     0.65
+    ],
+    "px": [
+     410,
+     520
+    ],
+    "bytes": 38894
+   },
+   "table_hit": {
+    "box": [
+     0.2,
+     0.245,
+     0.5975,
+     0.665
+    ],
+    "px": [
+     478,
+     532
+    ],
+    "bytes": 40054
+   },
+   "table_hit_s": {
+    "box": [
+     0.2075,
+     0.2525,
+     0.5825,
+     0.6787
+    ],
+    "px": [
+     466,
+     543
+    ],
+    "bytes": 39518
+   },
+   "idle_0": {
+    "box": [
+     0.2607,
+     0.1929,
+     0.4071,
+     0.575
+    ],
+    "px": [
+     228,
+     322
+    ],
+    "bytes": 13188
+   },
+   "idle_45": {
+    "box": [
+     0.25,
+     0.1696,
+     0.4268,
+     0.6161
+    ],
+    "px": [
+     239,
+     345
+    ],
+    "bytes": 13600
+   },
+   "idle_90": {
+    "box": [
+     0.3464,
+     0.1679,
+     0.3786,
+     0.6161
+    ],
+    "px": [
+     212,
+     345
+    ],
+    "bytes": 11858
+   },
+   "idle_135": {
+    "box": [
+     0.3482,
+     0.1964,
+     0.3304,
+     0.5732
+    ],
+    "px": [
+     185,
+     321
+    ],
+    "bytes": 11822
+   },
+   "idle_180": {
+    "box": [
+     0.3357,
+     0.2357,
+     0.4179,
+     0.5143
+    ],
+    "px": [
+     234,
+     288
+    ],
+    "bytes": 13678
+   },
+   "walk0_0": {
+    "box": [
+     0.2607,
+     0.2071,
+     0.4232,
+     0.5482
+    ],
+    "px": [
+     237,
+     307
+    ],
+    "bytes": 13098
+   },
+   "walk0_45": {
+    "box": [
+     0.2589,
+     0.1679,
+     0.4464,
+     0.6125
+    ],
+    "px": [
+     250,
+     343
+    ],
+    "bytes": 13296
+   },
+   "walk0_90": {
+    "box": [
+     0.3518,
+     0.1518,
+     0.3964,
+     0.6286
+    ],
+    "px": [
+     222,
+     352
+    ],
+    "bytes": 11896
+   },
+   "walk0_135": {
+    "box": [
+     0.3625,
+     0.1661,
+     0.3232,
+     0.6
+    ],
+    "px": [
+     181,
+     336
+    ],
+    "bytes": 11756
+   },
+   "walk0_180": {
+    "box": [
+     0.325,
+     0.2071,
+     0.425,
+     0.5411
+    ],
+    "px": [
+     238,
+     303
+    ],
+    "bytes": 13830
+   },
+   "walk1_0": {
+    "box": [
+     0.2696,
+     0.2036,
+     0.4071,
+     0.55
+    ],
+    "px": [
+     228,
+     308
+    ],
+    "bytes": 12980
+   },
+   "walk1_45": {
+    "box": [
+     0.2518,
+     0.175,
+     0.45,
+     0.5839
+    ],
+    "px": [
+     252,
+     327
+    ],
+    "bytes": 13618
+   },
+   "walk1_90": {
+    "box": [
+     0.3357,
+     0.1536,
+     0.4143,
+     0.6268
+    ],
+    "px": [
+     232,
+     351
+    ],
+    "bytes": 12402
+   },
+   "walk1_135": {
+    "box": [
+     0.3643,
+     0.1661,
+     0.3232,
+     0.6125
+    ],
+    "px": [
+     181,
+     343
+    ],
+    "bytes": 11968
+   },
+   "walk1_180": {
+    "box": [
+     0.3321,
+     0.2071,
+     0.4125,
+     0.5536
+    ],
+    "px": [
+     231,
+     310
+    ],
+    "bytes": 13410
+   },
+   "walk2_0": {
+    "box": [
+     0.2714,
+     0.2089,
+     0.3946,
+     0.5679
+    ],
+    "px": [
+     221,
+     318
+    ],
+    "bytes": 12848
+   },
+   "walk2_45": {
+    "box": [
+     0.2482,
+     0.1839,
+     0.4464,
+     0.5696
+    ],
+    "px": [
+     250,
+     319
+    ],
+    "bytes": 13340
+   },
+   "walk2_90": {
+    "box": [
+     0.3286,
+     0.1643,
+     0.4214,
+     0.6179
+    ],
+    "px": [
+     236,
+     346
+    ],
+    "bytes": 11890
+   },
+   "walk2_135": {
+    "box": [
+     0.35,
+     0.175,
+     0.3446,
+     0.6125
+    ],
+    "px": [
+     193,
+     343
+    ],
+    "bytes": 12196
+   },
+   "walk2_180": {
+    "box": [
+     0.3429,
+     0.2089,
+     0.4018,
+     0.5625
+    ],
+    "px": [
+     225,
+     315
+    ],
+    "bytes": 13174
+   },
+   "walk3_0": {
+    "box": [
+     0.2661,
+     0.2054,
+     0.3946,
+     0.5643
+    ],
+    "px": [
+     221,
+     316
+    ],
+    "bytes": 12742
+   },
+   "walk3_45": {
+    "box": [
+     0.2482,
+     0.1786,
+     0.4429,
+     0.5607
+    ],
+    "px": [
+     248,
+     314
+    ],
+    "bytes": 13354
+   },
+   "walk3_90": {
+    "box": [
+     0.3357,
+     0.1607,
+     0.4161,
+     0.6
+    ],
+    "px": [
+     233,
+     336
+    ],
+    "bytes": 11626
+   },
+   "walk3_135": {
+    "box": [
+     0.3661,
+     0.1714,
+     0.3339,
+     0.5982
+    ],
+    "px": [
+     187,
+     335
+    ],
+    "bytes": 11786
+   },
+   "walk3_180": {
+    "box": [
+     0.3482,
+     0.2036,
+     0.4018,
+     0.5554
+    ],
+    "px": [
+     225,
+     311
+    ],
+    "bytes": 13506
+   },
+   "walk4_0": {
+    "box": [
+     0.2554,
+     0.2071,
+     0.4054,
+     0.5482
+    ],
+    "px": [
+     227,
+     307
+    ],
+    "bytes": 12634
+   },
+   "walk4_45": {
+    "box": [
+     0.2571,
+     0.175,
+     0.4321,
+     0.5696
+    ],
+    "px": [
+     242,
+     319
+    ],
+    "bytes": 12970
+   },
+   "walk4_90": {
+    "box": [
+     0.3536,
+     0.1625,
+     0.3982,
+     0.5911
+    ],
+    "px": [
+     223,
+     331
+    ],
+    "bytes": 11576
+   },
+   "walk4_135": {
+    "box": [
+     0.3714,
+     0.175,
+     0.3321,
+     0.5804
+    ],
+    "px": [
+     186,
+     325
+    ],
+    "bytes": 11842
+   },
+   "walk4_180": {
+    "box": [
+     0.3464,
+     0.2071,
+     0.4089,
+     0.5393
+    ],
+    "px": [
+     229,
+     302
+    ],
+    "bytes": 13888
+   },
+   "walk5_0": {
+    "box": [
+     0.25,
+     0.2036,
+     0.4161,
+     0.5518
+    ],
+    "px": [
+     233,
+     309
+    ],
+    "bytes": 13008
+   },
+   "walk5_45": {
+    "box": [
+     0.2661,
+     0.1732,
+     0.4393,
+     0.5946
+    ],
+    "px": [
+     246,
+     333
+    ],
+    "bytes": 12646
+   },
+   "walk5_90": {
+    "box": [
+     0.3679,
+     0.1643,
+     0.3786,
+     0.5911
+    ],
+    "px": [
+     212,
+     331
+    ],
+    "bytes": 11666
+   },
+   "walk5_135": {
+    "box": [
+     0.3714,
+     0.1821,
+     0.3304,
+     0.5607
+    ],
+    "px": [
+     185,
+     314
+    ],
+    "bytes": 12188
+   },
+   "walk5_180": {
+    "box": [
+     0.3411,
+     0.2054,
+     0.4161,
+     0.5554
+    ],
+    "px": [
+     233,
+     311
+    ],
+    "bytes": 14200
+   },
+   "walk6_0": {
+    "box": [
+     0.25,
+     0.2071,
+     0.4268,
+     0.5661
+    ],
+    "px": [
+     239,
+     317
+    ],
+    "bytes": 12826
+   },
+   "walk6_45": {
+    "box": [
+     0.2732,
+     0.175,
+     0.4411,
+     0.6107
+    ],
+    "px": [
+     247,
+     342
+    ],
+    "bytes": 12954
+   },
+   "walk6_90": {
+    "box": [
+     0.3732,
+     0.1679,
+     0.3696,
+     0.5911
+    ],
+    "px": [
+     207,
+     331
+    ],
+    "bytes": 11986
+   },
+   "walk6_135": {
+    "box": [
+     0.3679,
+     0.1875,
+     0.3286,
+     0.5554
+    ],
+    "px": [
+     184,
+     311
+    ],
+    "bytes": 12524
+   },
+   "walk6_180": {
+    "box": [
+     0.3304,
+     0.2089,
+     0.425,
+     0.5607
+    ],
+    "px": [
+     238,
+     314
+    ],
+    "bytes": 13832
+   },
+   "walk7_0": {
+    "box": [
+     0.2536,
+     0.2054,
+     0.4304,
+     0.5661
+    ],
+    "px": [
+     241,
+     317
+    ],
+    "bytes": 13098
+   },
+   "walk7_45": {
+    "box": [
+     0.2679,
+     0.1679,
+     0.4464,
+     0.6179
+    ],
+    "px": [
+     250,
+     346
+    ],
+    "bytes": 12950
+   },
+   "walk7_90": {
+    "box": [
+     0.3679,
+     0.1554,
+     0.3768,
+     0.6107
+    ],
+    "px": [
+     211,
+     342
+    ],
+    "bytes": 12184
+   },
+   "walk7_135": {
+    "box": [
+     0.3625,
+     0.1768,
+     0.3268,
+     0.5607
+    ],
+    "px": [
+     183,
+     314
+    ],
+    "bytes": 12460
+   },
+   "walk7_180": {
+    "box": [
+     0.325,
+     0.2036,
+     0.4286,
+     0.5571
+    ],
+    "px": [
+     240,
+     312
+    ],
+    "bytes": 13746
+   },
+   "punch0_45": {
+    "box": [
+     0.2339,
+     0.1607,
+     0.4286,
+     0.6286
+    ],
+    "px": [
+     240,
+     352
+    ],
+    "bytes": 14094
+   },
+   "punch0_135": {
+    "box": [
+     0.3179,
+     0.2196,
+     0.3536,
+     0.5482
+    ],
+    "px": [
+     198,
+     307
+    ],
+    "bytes": 11696
+   },
+   "punch1_45": {
+    "box": [
+     0.3161,
+     0.1929,
+     0.5518,
+     0.5964
+    ],
+    "px": [
+     309,
+     334
+    ],
+    "bytes": 13458
+   },
+   "punch1_135": {
+    "box": [
+     0.3714,
+     0.1696,
+     0.3607,
+     0.5679
+    ],
+    "px": [
+     202,
+     318
+    ],
+    "bytes": 12840
+   },
+   "punch2_45": {
+    "box": [
+     0.2661,
+     0.175,
+     0.4554,
+     0.6143
+    ],
+    "px": [
+     255,
+     344
+    ],
+    "bytes": 13552
+   },
+   "punch2_135": {
+    "box": [
+     0.3625,
+     0.1893,
+     0.3268,
+     0.5554
+    ],
+    "px": [
+     183,
+     311
+    ],
+    "bytes": 11946
+   },
+   "throw0_45": {
+    "box": [
+     0.2375,
+     0.1554,
+     0.4107,
+     0.6357
+    ],
+    "px": [
+     230,
+     356
+    ],
+    "bytes": 15576
+   },
+   "throw0_135": {
+    "box": [
+     0.2875,
+     0.2054,
+     0.3893,
+     0.5589
+    ],
+    "px": [
+     218,
+     313
+    ],
+    "bytes": 12360
+   },
+   "throw1_45": {
+    "box": [
+     0.2589,
+     0.1821,
+     0.5714,
+     0.6089
+    ],
+    "px": [
+     320,
+     341
+    ],
+    "bytes": 14764
+   },
+   "throw1_135": {
+    "box": [
+     0.3714,
+     0.1804,
+     0.4339,
+     0.5679
+    ],
+    "px": [
+     243,
+     318
+    ],
+    "bytes": 13436
+   },
+   "throw2_45": {
+    "box": [
+     0.2786,
+     0.2357,
+     0.4589,
+     0.5554
+    ],
+    "px": [
+     257,
+     311
+    ],
+    "bytes": 13336
+   },
+   "throw2_135": {
+    "box": [
+     0.3804,
+     0.1607,
+     0.3482,
+     0.5875
+    ],
+    "px": [
+     195,
+     329
+    ],
+    "bytes": 12428
+   },
+   "fly0_45": {
+    "box": [
+     0.2429,
+     0.1357,
+     0.5089,
+     0.6232
+    ],
+    "px": [
+     285,
+     349
+    ],
+    "bytes": 15986
+   },
+   "fly0_135": {
+    "box": [
+     0.3071,
+     0.175,
+     0.4446,
+     0.5536
+    ],
+    "px": [
+     249,
+     310
+    ],
+    "bytes": 13272
+   },
+   "fly1_45": {
+    "box": [
+     0.2339,
+     0.0643,
+     0.475,
+     0.6286
+    ],
+    "px": [
+     266,
+     352
+    ],
+    "bytes": 17604
+   },
+   "fly1_135": {
+    "box": [
+     0.2268,
+     0.1446,
+     0.4929,
+     0.5321
+    ],
+    "px": [
+     276,
+     298
+    ],
+    "bytes": 13918
+   },
+   "fly2_45": {
+    "box": [
+     0.2143,
+     0.1536,
+     0.4964,
+     0.5714
+    ],
+    "px": [
+     278,
+     320
+    ],
+    "bytes": 16632
+   },
+   "fly2_135": {
+    "box": [
+     0.1732,
+     0.2232,
+     0.5429,
+     0.5071
+    ],
+    "px": [
+     304,
+     284
+    ],
+    "bytes": 13298
+   },
+   "ko_0": {
+    "box": [
+     0.2643,
+     0.2857,
+     0.4607,
+     0.5071
+    ],
+    "px": [
+     258,
+     284
+    ],
+    "bytes": 12482
+   },
+   "ko_45": {
+    "box": [
+     0.2643,
+     0.2875,
+     0.4179,
+     0.5304
+    ],
+    "px": [
+     234,
+     297
+    ],
+    "bytes": 12432
+   }
   }
+ },
+ "total_sprites": 292,
+ "total_bytes": 4606766
 }

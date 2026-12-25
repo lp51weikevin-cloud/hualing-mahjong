@@ -133,9 +133,10 @@ window.GameDirector = (function () {
       return { pos: { x: 0, y: 10.2, z: 8.2 }, look: { x: 0, y: 0.2, z: -0.4 }, fov: 45 };
     }
     if (name === 'orbit') {
-      const r = 7.4;
+      // Swing across the front half only: a full circle runs into the side curtains and the back wall.
+      const r = 6.8, a = Math.sin(orbitAngle * 0.7) * 1.0;
       return {
-        pos: { x: Math.sin(orbitAngle) * r, y: 4.15, z: Math.cos(orbitAngle) * r },
+        pos: { x: Math.sin(a) * r, y: 4.15, z: Math.cos(a) * r },
         look: { x: 0, y: 0.85, z: 0 },
         fov: 46,
       };

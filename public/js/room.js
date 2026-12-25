@@ -18,7 +18,8 @@ window.GameRoom = (function () {
     return t;
   }
   function box(w, h, d, mat, r) {
-    const g = r ? new T.RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2)) : new T.BoxGeometry(w, h, d);
+    // Rounding under 2 cm cannot be seen here, and a rounded box has 50 times the corners of a plain one.
+    const g = r > 0.02 ? new T.RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2)) : new T.BoxGeometry(w, h, d);
     const m = new T.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; return m;
   }
   function sph(rx, ry, rz, mat, seg) {
@@ -52,25 +53,51 @@ window.GameRoom = (function () {
     }
   }, [2, 1]);
 
-  const feltTex = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#2f8a5e'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 60000; i++) {
-      const v = Math.random();
-      g.fillStyle = v > .5 ? 'rgba(255,255,230,0.05)' : 'rgba(0,30,15,0.08)';
-      g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5);
+  function flower(g, x, y, r, col, n, rot) {
+    g.fillStyle = col;
+    for (let i = 0; i < n; i++) {
+      const a = rot + i * 2 * Math.PI / n;
+      g.beginPath(); g.ellipse(x + Math.cos(a) * r * 0.58, y + Math.sin(a) * r * 0.58, r * 0.42, r * 0.3, a, 0, 7); g.fill();
     }
-  });
+  }
+  function pile(g, w, h, n, a) {
+    for (let i = 0; i < n; i++) {
+      g.fillStyle = rnd() > 0.5 ? 'rgba(255,225,180,' + a + ')' : 'rgba(0,0,0,' + a * 2.4 + ')';
+      g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2);
+    }
+  }
+
+  // Deep green cloth with a tone-on-tone flower-and-vine damask.
+  const feltTex = canvasTex(1024, 1024, (g, w, h) => {
+    const S = 128, ink = 'rgba(150,205,160,.13)';
+    g.fillStyle = '#1b4a36'; g.fillRect(0, 0, w, h);
+    for (let j = 0; j <= 8; j++) for (let i = -1; i <= 8; i++) {
+      const x = i * S + (j % 2 ? S / 2 : 0) + S / 2, y = j * S;
+      flower(g, x, y, 21, ink, 5, -Math.PI / 2);
+      g.strokeStyle = ink; g.lineWidth = 2.5;
+      g.beginPath(); g.arc(x, y, 30, 0, 7); g.stroke();
+      [1, -1].forEach((s) => {
+        g.beginPath(); g.moveTo(x + s * 32, y + 10);
+        g.quadraticCurveTo(x + s * (S / 4 + 14), y + S / 4 + 6, x + s * (S / 2 - 24), y + S - 24); g.stroke();
+      });
+    }
+    pile(g, w, h, 90000, 0.03);
+  }, [1, 1]);
+
 
   const M = {
-    wood: new T.MeshStandardMaterial({ map: woodDark, roughness: 0.55 }),
+    wood: new T.MeshStandardMaterial({ map: woodDark, color: '#8f6446', roughness: 0.55 }),
     woodDark: new T.MeshStandardMaterial({ color: '#3b2214', roughness: 0.7 }),
-    floor: new T.MeshStandardMaterial({ map: woodFloor, roughness: 0.45 }),
-    felt: new T.MeshStandardMaterial({ map: feltTex, roughness: 0.95 }),
-    gold: new T.MeshStandardMaterial({ color: '#d9a441', roughness: 0.4, metalness: 0.5 }),
-    cushion: new T.MeshStandardMaterial({ color: '#8e2f2a', roughness: 0.9 }),
+    // The floor never writes depth: the flat characters lean into it and must not lose their feet.
+    floor: new T.MeshStandardMaterial({ map: woodFloor, color: '#6f5645', roughness: 0.45, depthWrite: false }),
+    felt: new T.MeshStandardMaterial({ map: feltTex, color: '#8d8d8d', roughness: 0.95 }),
+    gold: new T.MeshStandardMaterial({ color: '#b8873c', roughness: 0.4, metalness: 0.5 }),
+    cushion: new T.MeshStandardMaterial({ color: '#6a2320', roughness: 0.9 }),
   };
 
   let scene = null;
+  let keyLight = null;
+  let roomGroup = null;
   let renderer = null;
   function buildRoom() {} // overridden below by night living room
 
@@ -92,6 +119,8 @@ function makeTable() {
     const leg = box(0.16, TOP_Y - 0.2, 0.16, M.wood, 0.03); leg.position.set(sx * (TW_ / 2 - 0.25), (TOP_Y - 0.2) / 2, sz * (TD_ / 2 - 0.25)); g.add(leg);
   });
   g.userData.top = TOP_Y + 0.1;
+  // Widen the table without stretching the pattern on its cloth.
+  g.userData.setWidth = (w) => { g.scale.x = w / TW_; feltTex.repeat.x = w / TW_; };
   return g;
 }
 function makeChair() {
@@ -180,31 +209,35 @@ function impactStar(x, y, z, s) {
 const NIGHTB = true;
 function nrand(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
-/* dark patterned rug (navy-charcoal with muted warm motifs) */
-const rugTex = canvasTex(1024, 1024, (g, w, h) => {
-  const R = nrand(7);
-  g.fillStyle = '#1d2233'; g.fillRect(0, 0, w, h);
-  // carpet pile noise
-  for (let i = 0; i < 90000; i++) {
-    const v = R();
-    g.fillStyle = v > 0.5 ? 'rgba(120,120,150,0.06)' : 'rgba(0,0,0,0.12)';
-    g.fillRect(R() * w, R() * h, 1 + R() * 2, 1 + R() * 2);
+/* dark patterned rug: burgundy border, navy field with flowers and vines */
+const rugTex = canvasTex(2048, 2048, (g, w, h) => {
+  const field = '#1b1f31', wine = '#4d1c1f', line = '#8c6a3c', amber = '#a8743a', leaf = '#3e4f49';
+  const band = (m, c, l) => { g.strokeStyle = c; g.lineWidth = l; g.strokeRect(m, m, w - 2 * m, h - 2 * m); };
+  const dot = (x, y, r) => { g.fillStyle = field; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  g.fillStyle = wine; g.fillRect(0, 0, w, h);
+  band(26, line, 8); band(50, field, 16);
+  for (let k = 0; k < 25; k++) {
+    const p = 130 + k * (w - 260) / 24;
+    [[p, 130], [p, h - 130], [130, p], [w - 130, p]].forEach(([x, y]) => {
+      flower(g, x, y, k % 2 ? 30 : 19, k % 2 ? amber : line, k % 2 ? 8 : 4, Math.PI / 4); dot(x, y, 7);
+    });
   }
-  const S = 128;
-  for (let j = -1; j < h / S + 1; j++) for (let i = -1; i < w / S + 1; i++) {
-    const cx = i * S + ((j % 2) ? S / 2 : 0) + S / 2, cy = j * S + S / 2;
-    // diamond lattice
-    g.strokeStyle = 'rgba(150,110,70,0.28)'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(cx, cy - 52); g.lineTo(cx + 52, cy); g.lineTo(cx, cy + 52); g.lineTo(cx - 52, cy); g.closePath(); g.stroke();
-    // rosette
-    g.fillStyle = 'rgba(120,40,38,0.55)';
-    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; g.beginPath(); g.ellipse(cx + Math.cos(a) * 14, cy + Math.sin(a) * 14, 9, 5, a, 0, 7); g.fill(); }
-    g.fillStyle = 'rgba(170,130,70,0.55)'; g.beginPath(); g.arc(cx, cy, 7, 0, 7); g.fill();
-    g.fillStyle = 'rgba(40,60,80,0.6)'; g.beginPath(); g.arc(cx, cy, 3, 0, 7); g.fill();
-    // small corner dots
-    [[S / 2, 0], [0, S / 2]].forEach(([dx, dy]) => { g.fillStyle = 'rgba(160,120,70,0.3)'; g.beginPath(); g.arc(cx + dx, cy + dy, 3, 0, 7); g.fill(); });
+  g.fillStyle = field; g.fillRect(212, 212, w - 424, h - 424);
+  band(212, line, 7); band(236, wine, 14); band(256, line, 3);
+  g.save(); g.beginPath(); g.rect(262, 262, w - 524, h - 524); g.clip(); g.scale(0.62, 0.62);
+  const S = 170;
+  for (let j = -1; j < 25; j++) for (let i = -1; i < 21; i++) {
+    const x = i * S + (j % 2 ? S / 2 : 0) + 100, y = j * S * 0.8 + 80, b = (i + j) % 2;
+    g.strokeStyle = leaf; g.lineWidth = 5; g.beginPath(); g.moveTo(x, y);
+    g.bezierCurveTo(x + 50, y + 10, x + 30, y + 90, x + S / 2, y + S * 0.8); g.stroke();
+    g.fillStyle = leaf;
+    [[42, 34, 0.6], [44, 84, -0.5], [-46, 20, 2.4], [-40, -36, 0.7]].forEach(([dx, dy, a]) => { g.beginPath(); g.ellipse(x + dx, y + dy, 19, 7, a, 0, 7); g.fill(); });
+    flower(g, x, y, b ? 40 : 31, b ? wine : amber, 8, 0);
+    flower(g, x, y, b ? 25 : 18, b ? amber : line, 6, 0.3); dot(x, y, 6);
   }
-}, [3, 3]);
+  g.restore(); pile(g, w, h, 240000, 0.05);
+});
+
 
 /* dark wood panelling with vertical boards */
 const panelTex = canvasTex(512, 512, (g, w, h) => {
@@ -310,7 +343,6 @@ function tableLamp(x, z, baseY, s) {
   const shade = new T.Mesh(new T.CylinderGeometry(0.2 * s, 0.32 * s, 0.36 * s, 28, 1, true), new T.MeshStandardMaterial({ map: shadeTex, emissive: '#ffb85a', emissiveMap: shadeTex, emissiveIntensity: 0.9, roughness: 0.9, side: T.DoubleSide }));
   shade.position.y = 0.76 * s; grp.add(shade);
   const inner = new T.Mesh(new T.CircleGeometry(0.3 * s, 24), new T.MeshBasicMaterial({ color: '#ffd58a' })); inner.rotation.x = Math.PI / 2; inner.position.y = 0.6 * s; grp.add(inner);
-  const bulb = new T.PointLight('#ffb45a', 7 * s, 6.5, 1.5); bulb.position.y = 0.68 * s; grp.add(bulb);
   grp.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return grp;
 }
@@ -350,9 +382,11 @@ function plantPot(x, z) {
 
 if (NIGHTB) {
   buildRoom = function () {
-    const room = new T.Group(); scene.add(room);
-    const floor = new T.Mesh(new T.PlaneGeometry(16, 14), new T.MeshStandardMaterial({ map: rugTex, roughness: 1 }));
-    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; room.add(floor);
+    const room = new T.Group(); room.position.z = 1.3; scene.add(room); roomGroup = room;
+    const floor = new T.Mesh(new T.PlaneGeometry(16, 14), M.floor);
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; floor.renderOrder = -5; room.add(floor);
+    const rug = new T.Mesh(new T.PlaneGeometry(9.2, 7.6), new T.MeshStandardMaterial({ map: rugTex, color: '#a89a92', roughness: 1, depthWrite: false }));
+    rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.012, 0.35); rug.receiveShadow = true; rug.renderOrder = -4; scene.add(rug);
     const wallMat = new T.MeshStandardMaterial({ map: panelTex, roughness: 0.7 });
     const WH = 12;
     const back = new T.Mesh(new T.PlaneGeometry(16, WH), wallMat); back.position.set(0, WH / 2, -6.2); back.receiveShadow = true; room.add(back);
@@ -402,18 +436,58 @@ if (NIGHTB) {
     room.add(plantPot(-6.6, 3.4)); room.add(plantPot(6.6, 3.4));
   };
 
-  const _buildLights = buildLights;
-  buildLights = function (mode) {
-    _buildLights(mode);
-    const k = 1;
-    scene.traverse(o => {
-      if (o.isHemisphereLight) { o.color.set('#ffd2a0'); o.groundColor.set('#1a1410'); o.intensity = 0.22 * k; }
-      else if (o.isDirectionalLight) { o.intensity *= 0.42 * k; o.color.set('#ffcf96'); }
-      else if (o.isPointLight) { o.color.set('#ffb258'); }
-    });
-    scene.environmentIntensity = 0.08;
-    const warm = new T.PointLight('#ffb45a', 6, 7, 1.4); warm.position.set(0, 2.6, 0.6); scene.add(warm);
+  // One lamp over the table, warm pools at the back, everything else falls into the dark.
+  buildLights = function () {
+    const point = (c, i, d, k, x, y, z) => { const l = new T.PointLight(c, i, d, k); l.position.set(x, y, z); scene.add(l); };
+    scene.add(new T.HemisphereLight('#ffcf9c', '#2a1a18', 0.5));
+    const key = new T.SpotLight('#ffc98c', 78, 14, 0.8, 0.95, 2);
+    key.position.set(0.35, 5.6, -0.5); key.target.position.set(0, 0.8, 0.1); key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 4; key.shadow.camera.near = 1;
+    scene.add(key, key.target); keyLight = key;
+    const fill = new T.DirectionalLight('#ffd9b0', 0.5); fill.position.set(0, 4, 5); scene.add(fill);
+    point('#fff0da', 2.6, 2.7, 1, 0, 5.4, 3.5); // only reaches the hand in front of the camera
+    // Each back corner has two lamps to look at but only one real light: lights are what costs.
+    point('#ff9c40', 9, 7, 1.6, -4.5, 1.8, -3.35);
+    point('#ff9c40', 9, 7, 1.6, 4.6, 1.8, -3.35);
+    scene.add(roundTable(-3.55, -3.05, true), roundTable(3.55, -3.05, false));
+    try {
+      const pmrem = new T.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(renderer), 0.04).texture;
+      scene.environmentIntensity = 0.1;
+    } catch (e) { console.warn('env', e); }
   };
+}
+
+function solid(geo, mat, x, y, z) {
+  const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m;
+}
+const mat = (color, roughness, more) => new T.MeshStandardMaterial(Object.assign({ color, roughness }, more || {}));
+
+/* small round side table with a lit lamp, and books or a plate of sweets */
+function roundTable(x, z, books) {
+  const g = new T.Group(); g.position.set(x, 0, z);
+  const wood = mat('#7a4a2c', 0.5), dark = mat('#3a2114', 0.6), brass = mat('#a27a38', 0.3, { metalness: 0.6 });
+  const cyl = (a, b, h, m, cx, cy, cz) => solid(new T.CylinderGeometry(a, b, h, 40), m, cx, cy, cz);
+  g.add(cyl(0.5, 0.5, 0.07, wood, 0, 0.62, 0), cyl(0.05, 0.05, 0.6, dark, 0, 0.3, 0), cyl(0.3, 0.34, 0.05, dark, 0, 0.03, 0),
+    cyl(0.13, 0.17, 0.05, brass, 0, 0.68, 0), cyl(0.03, 0.03, 0.4, brass, 0, 0.86, 0));
+  const shade = solid(new T.CylinderGeometry(0.17, 0.34, 0.36, 40, 1, true), mat('#b98448', 0.9, { emissive: '#ff9f3e', emissiveIntensity: 0.42, side: T.DoubleSide }), 0, 1.18, 0);
+  shade.castShadow = false; g.add(shade);
+  if (books) {
+    [['#5a2a22', 0], ['#2c4034', 0.15]].forEach(([c, a], i) => { const b = box(0.34, 0.05, 0.24, mat(c, 0.8), 0.01); b.position.set(0, 0.68 + i * 0.05, 0.32); b.rotation.y = a; g.add(b); });
+  } else {
+    g.add(cyl(0.15, 0.11, 0.03, mat('#cdb58c', 0.4), 0, 0.67, 0.31));
+    for (let i = 0; i < 5; i++) g.add(solid(new T.SphereGeometry(0.05, 16, 12), mat(i % 2 ? '#b5651d' : '#c98a2e', 0.5), Math.cos(i * 1.26) * 0.065, 0.72, 0.31 + Math.sin(i * 1.26) * 0.065));
+  }
+  return g;
+}
+
+/* celadon tea cup, standing on y = 0 */
+function teaCup() {
+  const g = new T.Group();
+  const pts = [[0, 0.03], [0.065, 0.03], [0.085, 0.06], [0.112, 0.12], [0.118, 0.17], [0.106, 0.17], [0.098, 0.12], [0.07, 0.07], [0, 0.065]].map((p) => new T.Vector2(p[0], p[1]));
+  g.add(solid(new T.LatheGeometry(pts, 40), mat('#8fa596', 0.25, { side: T.DoubleSide }), 0, 0, 0));
+  const tea = solid(new T.CircleGeometry(0.1, 32), mat('#8a4a14', 0.12), 0, 0.135, 0); tea.rotation.x = -Math.PI / 2; g.add(tea);
+  return g;
 }
 
 /* ---------------- main ---------------- */
@@ -447,15 +521,82 @@ if (NIGHTB) {
 
   function makeTeaCups(topY) {
     const grp = new T.Group();
-    [[-1.35, 1.25], [1.35, -1.4]].forEach(([x, z]) => {
-      const saucer = new T.Mesh(new T.CylinderGeometry(0.2, 0.18, 0.025, 24), new T.MeshStandardMaterial({ color: '#6b3a22', roughness: 0.5 }));
-      saucer.position.set(x, topY + 0.012, z); saucer.receiveShadow = true; grp.add(saucer);
-      const cup = new T.Mesh(new T.CylinderGeometry(0.12, 0.09, 0.17, 24), new T.MeshStandardMaterial({ color: '#7a4326', roughness: 0.45 }));
-      cup.position.set(x, topY + 0.1, z); cup.castShadow = true; grp.add(cup);
-      const tea = new T.Mesh(new T.CircleGeometry(0.105, 24), new T.MeshStandardMaterial({ color: '#b8762a', roughness: 0.2 }));
-      tea.rotation.x = -Math.PI / 2; tea.position.set(x, topY + 0.18, z); grp.add(tea);
+    [[-1.42, 1.3], [1.42, -1.38]].forEach(([x, z]) => {
+      const g = teaCup(); g.position.set(x, topY, z);
+      g.add(solid(new T.CylinderGeometry(0.17, 0.14, 0.025, 40), mat('#4a2c1b', 0.55), 0, 0.012, 0));
+      grp.add(g);
     });
     return grp;
+  }
+
+  // The room never moves. Its hundreds of plain-coloured pieces (books, boards, knobs) become a handful
+  // of meshes with the colour stored per corner, and they no longer cast shadows onto far walls.
+  function bakeRoom(root) {
+    root.updateMatrixWorld(true);
+    const groups = {}, gone = [];
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = false;
+      const mt = o.material;
+      if (Array.isArray(mt) || !mt.isMeshStandardMaterial || mt.map || mt.transparent || mt.emissiveIntensity * mt.emissive.getHex() > 0) return;
+      const key = [Math.round(mt.roughness * 4), mt.metalness > 0.2 ? 1 : 0, mt.side].join();
+      (groups[key] = groups[key] || { pos: [], nor: [], col: [], mt }).list = (groups[key].list || []).concat(o);
+      gone.push(o);
+    });
+    const v = new T.Vector3(), nm = new T.Matrix3();
+    Object.keys(groups).forEach((k) => {
+      const g = groups[k];
+      g.list.forEach((o) => {
+        const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+        const p = geo.attributes.position, n = geo.attributes.normal, c = o.material.color;
+        nm.getNormalMatrix(o.matrixWorld);
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); g.pos.push(v.x, v.y, v.z);
+          v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); g.nor.push(v.x, v.y, v.z);
+          g.col.push(c.r, c.g, c.b);
+        }
+      });
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(g.pos, 3));
+      geo.setAttribute('normal', new T.Float32BufferAttribute(g.nor, 3));
+      geo.setAttribute('color', new T.Float32BufferAttribute(g.col, 3));
+      const baked = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: g.mt.roughness, metalness: g.mt.metalness, side: g.mt.side }));
+      baked.receiveShadow = true;
+      scene.add(baked);
+    });
+    gone.forEach((o) => o.parent.remove(o));
+  }
+
+  // Walls, floor, rug and cloth are matt and fill most of the screen: the simple shading looks the same
+  // on them and costs far less than the glossy one, which the tiles and wood trim keep.
+  function flatten(root) {
+    const done = new Map();
+    root.traverse((o) => {
+      const mt = o.isMesh && o.material;
+      if (!mt || Array.isArray(mt) || !mt.isMeshStandardMaterial || !(mt.map || mt.vertexColors) || mt.metalness > 0.2) return;
+      if (!done.has(mt)) {
+        const flat = new T.MeshLambertMaterial({
+          map: mt.map, color: mt.color, vertexColors: mt.vertexColors, side: mt.side, transparent: mt.transparent,
+          opacity: mt.opacity, depthWrite: mt.depthWrite, emissive: mt.emissive, emissiveMap: mt.emissiveMap, emissiveIntensity: mt.emissiveIntensity,
+        });
+        // The simple shading ignores the soft light of the surroundings, so it is added back as a constant.
+        flat.onBeforeCompile = (sh) => {
+          sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>',
+            '#include <lights_fragment_end>\n  reflectedLight.indirectDiffuse += vec3(1.5, 1.45, 1.4) * diffuseColor.rgb + vec3(0.024, 0.021, 0.021);');
+        };
+        done.set(mt, flat);
+      }
+      o.material = done.get(mt);
+    });
+  }
+
+  // The table lamp swings up and wider for the brawl. Never add or remove lights here: a different
+  // number of lights makes every material recompile, which freezes the screen just as the table flips.
+  function setMood(mood) {
+    if (!keyLight) return;
+    const b = mood === 'brawl';
+    keyLight.position.set(b ? 0.9 : 0.35, b ? 6.6 : 5.6, b ? 0.9 : -0.5);
+    keyLight.intensity = b ? 190 : 78; keyLight.distance = b ? 18 : 14; keyLight.angle = b ? 0.88 : 0.8;
   }
 
   function init(sc, rend) {
@@ -463,11 +604,13 @@ if (NIGHTB) {
     renderer = rend;
     buildRoom();
     buildLights('table');
+    bakeRoom(roomGroup);
+    flatten(scene);
   }
 
   return {
     TW_, TD_, TOP_Y, M,
-    init, makeTable, makeChair, toppledChair, puffCloud, impactStar,
-    makeCenterIndicator, makeTeaCups,
+    init, setMood, makeTable, makeChair, toppledChair, puffCloud, impactStar,
+    makeCenterIndicator, makeTeaCups, teaCup,
   };
 })();

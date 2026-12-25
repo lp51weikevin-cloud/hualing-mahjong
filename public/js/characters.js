@@ -622,24 +622,16 @@ function bear3D(opt) {
 
   const MODEL_KINDS = ['cat', 'fox', 'bear', 'rabbit'];
   const MODEL_STATES = ['normal', 'hit', 'battered'];
-  const TABLE_FRAMES = ['table_normal', 'table_hit', 'table_battered'];
-  const BRAWL_FRAMES = [
-    'brawl_idle_front', 'brawl_walk_1', 'brawl_walk_2', 'brawl_walk_3', 'brawl_walk_4',
-    'brawl_walk_back_1', 'brawl_walk_back_2', 'brawl_throw_windup', 'brawl_throw_release',
-    'brawl_hit', 'brawl_battered',
-  ];
-  const TABLE_ANCHOR = {
-    cat: { x: 0.5, y: 0.7381, face: 1 },
-    fox: { x: 0.5, y: 0.7041, face: 1 },
-    bear: { x: 0.5, y: 0.7359, face: 0 },
-    rabbit: { x: 0.5, y: 0.7003, face: -1 },
-  };
-  const HAND_ANCHOR = {
-    cat: { windup: [0.7595, 0.4705], release: [0.7528, 0.424] },
-    fox: { windup: [0.7607, 0.4691], release: [0.7532, 0.4212] },
-    bear: { windup: [0.5642, 0.3815], release: [0.5942, 0.5602] },
-    rabbit: { windup: [0.8462, 0.329], release: [0.8111, 0.4378] },
-  };
+  // Every frame is trimmed; SPRITE_META (sprite_meta.js) keeps where the crop sat in the full
+  // square render, so all frames of one character line up: kind -> frame -> [x, y, w, h].
+  const META = window.SPRITE_META || {};
+  const TABLE_FRAMES = ['table_normal', 'table_smug', 'table_nervous', 'table_hit'];
+  const TABLE = { size: 4, ax: 0.5, ay: 0.8303 };
+  const BRAWL = { size: 3.35, ax: 0.5, ay: 0.745 };
+  // The tail sits on one side, so the seated picture is nudged to keep the face centred.
+  const TABLE_SHIFT = { fox: 0.0508, cat: 0.03 };
+  const BRAWL_TOP = { cat: 1.95, fox: 2.0, bear: 1.9, rabbit: 1.95 };
+  const SPRITE_TINT = { cat: '#fff2e2', fox: '#fff2e2', bear: '#fff2e2', rabbit: '#f4e4d0' };
   const glbCache = {};
   const spriteTex = {};
   let modelsReady = false;
@@ -647,8 +639,13 @@ function bear3D(opt) {
   const _toTable = new T.Vector3();
   const _seatOut = new T.Vector3();
 
+  function tablePose(state) {
+    if (state === 'hit' || state === 'smug') return state;
+    return state === 'battered' || state === 'nervous' ? 'nervous' : 'normal';
+  }
+
   function spriteUrl(kind, state) {
-    const pose = state === 'hit' || state === 'battered' ? state : 'normal';
+    const pose = tablePose(state);
     const who = MODEL_KINDS.indexOf(kind) >= 0 ? kind : 'cat';
     return spritePath(who, 'table_' + pose);
   }
@@ -680,30 +677,30 @@ function bear3D(opt) {
     return tex;
   }
 
-  function frameAnchor(kind, frame) {
-    if (frame.indexOf('table_') === 0) return TABLE_ANCHOR[kind] || TABLE_ANCHOR.cat;
-    return { x: 0.5, y: 0.6572, face: 1 };
+  const geoCache = {};
+  function frameGeometry(kind, frame) {
+    const key = kind + '/' + frame;
+    if (geoCache[key]) return geoCache[key];
+    const box = (META[kind] && META[kind][frame]) || [0, 0, 1, 1];
+    const seated = frame.indexOf('table_') === 0;
+    const A = seated ? TABLE : BRAWL;
+    const ax = A.ax - (seated && frame.slice(-2) === '_s' ? TABLE_SHIFT[kind] || 0 : 0);
+    const geo = new T.PlaneGeometry(box[2] * A.size, box[3] * A.size);
+    geo.translate((box[0] + box[2] / 2 - ax) * A.size, (A.ay - box[1] - box[3] / 2) * A.size, 0);
+    return (geoCache[key] = geo);
   }
 
   function applyBillboardFrame(root, frame) {
     const kind = root.userData.kind;
     const mesh = root.userData.billboard;
     if (!mesh || root.userData.frame === frame) return;
-    const anchor = frameAnchor(kind, frame);
-    const h = root.userData.worldHeight;
-    const w = h * (512 / 576);
-    const geo = new T.PlaneGeometry(w, h);
-    geo.translate((0.5 - anchor.x) * w, (anchor.y - 0.5) * h, 0);
-    if (mesh.geometry) mesh.geometry.dispose();
-    mesh.geometry = geo;
-    mesh.material.map = loadSpriteTex(kind, frame);
-    mesh.material.needsUpdate = true;
-    mesh.userData.w = w;
-    mesh.userData.h = h;
-    mesh.userData.anchorX = anchor.x;
-    mesh.userData.anchorY = anchor.y;
+    const tex = loadSpriteTex(kind, frame);
+    // Keep the last picture up until the next one has arrived, so nothing blinks.
+    if (root.userData.frame && !(tex.userData && tex.userData.ready)) return;
+    mesh.geometry = frameGeometry(kind, frame);
+    mesh.material.map = tex;
     root.userData.frame = frame;
-    root.userData.topY = h * (1 - anchor.y) + 0.15;
+    if (root.userData.mode === 'table') root.userData.topY = 1.6;
   }
 
   function createSpriteCharacter(kind, opt) {
@@ -715,7 +712,6 @@ function bear3D(opt) {
     root.userData.mode = mode;
     root.userData.injuryLevel = 0;
     root.userData.pose = 'normal';
-    root.userData.worldHeight = (mode === 'brawl' ? 3.15 : 2.55) * (opt.scale || 1);
     root.userData.flipX = false;
     root.userData.walkPhase = 0;
     root.userData.throwT = 0;
@@ -723,7 +719,8 @@ function bear3D(opt) {
     const mesh = new T.Mesh(
       new T.PlaneGeometry(1, 1),
       new T.MeshBasicMaterial({
-        map: loadSpriteTex(kind, mode === 'brawl' ? 'brawl_idle_front' : 'table_normal'),
+        map: loadSpriteTex(kind, mode === 'brawl' ? 'idle_0' : 'table_normal'),
+        color: SPRITE_TINT[kind] || '#fff2e2',
         transparent: true,
         alphaTest: 0.02,
         depthWrite: true,
@@ -745,15 +742,13 @@ function bear3D(opt) {
     shadow.position.set(0, mode === 'table' ? -0.02 : 0.012, 0.04);
     root.add(shadow);
     root.userData.shadow = shadow;
-    applyBillboardFrame(root, mode === 'brawl' ? 'brawl_idle_front' : 'table_normal');
+    applyBillboardFrame(root, mode === 'brawl' ? 'idle_0' : 'table_normal');
+    if (mode === 'table') shadow.visible = false;
+    else { shadow.renderOrder = -3; root.userData.topY = BRAWL_TOP[kind] || 1.95; }
     if (opt.seatIdx != null) addHitbox(root, kind, opt.seatIdx);
     root.userData.setPose = function (poseName) {
       const next = poseName === 'hit' || poseName === 'battered' ? poseName : 'normal';
       root.userData.pose = next;
-      if (root.userData.mode === 'table') {
-        const frame = next === 'hit' ? 'table_hit' : ((next === 'battered' || root.userData.injuryLevel > 0) ? 'table_battered' : 'table_normal');
-        applyBillboardFrame(root, frame);
-      }
     };
     root.userData.setInjury = function (level) {
       level = Math.max(0, Math.min(3, level | 0));
@@ -765,15 +760,20 @@ function bear3D(opt) {
     return root;
   }
 
-  function faceTableFlip(root, camera) {
-    if (!camera || root.userData.mode !== 'table') return false;
-    const face = (TABLE_ANCHOR[root.userData.kind] || TABLE_ANCHOR.cat).face;
-    if (!face) return false;
-    _camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
-    _toTable.set(-root.position.x, 0, -root.position.z);
-    const side = _toTable.dot(_camRight);
-    const need = side >= 0 ? 1 : -1;
-    return need !== face;
+  // Seated people are drawn from the front, or turned toward the table from its left side.
+  function tableFrame(root, camera) {
+    const u = root.userData;
+    let pose = u.pose === 'hit' ? 'hit' : (u.pose === 'battered' || u.injuryLevel > 0 ? 'nervous' : 'normal');
+    if (pose !== 'hit' && u.smugT > 0) pose = 'smug';
+    let side = 0;
+    if (camera) {
+      _camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      _toTable.set(-root.position.x, 0, -root.position.z);
+      if (_toTable.lengthSq() > 1e-6) side = _toTable.normalize().dot(_camRight);
+    }
+    const turned = Math.abs(side) > 0.5;
+    u.flipX = turned && side < 0;
+    return 'table_' + pose + (turned ? '_s' : '');
   }
 
   function syncBillboard(root, camera, dt, time) {
@@ -802,8 +802,8 @@ function bear3D(opt) {
       if (towardChair > 0.12) {
         // Camera is behind this chair. Ease the plane toward the table and up
         // so the cushion stops slicing the legs, without leaving the seat.
-        _seatOut.multiplyScalar(-0.26);
-        mesh.position.set(_seatOut.x, 0.14, _seatOut.z);
+        _seatOut.multiplyScalar(-0.12);
+        mesh.position.set(_seatOut.x, 0, _seatOut.z);
       } else {
         mesh.position.copy(_toTable).multiplyScalar(push);
         mesh.position.y += 0.04;
@@ -815,20 +815,11 @@ function bear3D(opt) {
     mesh.scale.set((flip ? -1 : 1) * breathe, breathe, 1);
   }
 
+  // What someone holds up rides above the head, between both paws.
   function handWorldPos(root) {
-    const mesh = root && root.userData.billboard;
-    if (!mesh) return null;
-    const kind = root.userData.kind;
-    const frame = root.userData.frame || '';
-    const pair = HAND_ANCHOR[kind] || HAND_ANCHOR.cat;
-    const hand = frame.indexOf('release') >= 0 ? pair.release : pair.windup;
-    const flip = !!root.userData.flipX;
-    // mesh.scale.x already mirrors the billboard, so the local hand offset
-    // stays in unflipped image space and matrixWorld applies the flip.
-    const lx = (hand[0] - mesh.userData.anchorX) * mesh.userData.w;
-    const ly = (mesh.userData.anchorY - hand[1]) * mesh.userData.h;
+    if (!root || !root.userData.billboard) return null;
     root.updateMatrixWorld(true);
-    return new T.Vector3(lx, ly, 0.08).applyMatrix4(mesh.matrixWorld);
+    return new T.Vector3(0, 1.72, 0.06).applyMatrix4(root.matrixWorld);
   }
 
   const NODE_NAMES = ['CharacterRoot', 'Body', 'Head', 'FaceGroup', 'LeftEar', 'RightEar', 'LeftArm', 'RightArm', 'LeftLeg', 'RightLeg', 'Tail', 'Stars'];
@@ -935,17 +926,34 @@ function bear3D(opt) {
     });
   }
 
-  function preloadSprites() {
+  function loadFrames(pick) {
     const jobs = [];
-    MODEL_KINDS.forEach((kind) => {
-      TABLE_FRAMES.concat(BRAWL_FRAMES).forEach((frame) => {
-        jobs.push(new Promise((resolve) => {
-          loadSpriteTex(kind, frame, (tex) => resolve(!!tex));
-        }));
-      });
-    });
-    return Promise.all(jobs).then((ok) => {
-      modelsReady = ok.length === 56 && ok.every(Boolean);
+    MODEL_KINDS.forEach((kind) => Object.keys(META[kind] || {}).filter(pick).forEach((frame) => {
+      jobs.push(new Promise((resolve) => { loadSpriteTex(kind, frame, (tex) => resolve(!!tex)); }));
+    }));
+    return Promise.all(jobs);
+  }
+
+  // The brawl pictures come one by one: all at once would freeze a phone just as the first hand is dealt.
+  // Every doll gets its standing and walking pictures first.
+  function trickle(pick) {
+    const queue = [];
+    MODEL_KINDS.forEach((kind) => Object.keys(META[kind] || {}).filter(pick).forEach((frame) => queue.push([kind, frame])));
+    const rank = (f) => (/idle|stand/.test(f) ? 0 : /walk/.test(f) ? 1 : 2);
+    queue.sort((a, b) => rank(a[1]) - rank(b[1]));
+    const next = () => {
+      const job = queue.shift();
+      if (job) loadSpriteTex(job[0], job[1], () => setTimeout(next, 24));
+    };
+    next();
+  }
+
+  // The table only waits for the seated pictures; the brawl frames follow in the background.
+  function preloadSprites() {
+    const seated = (f) => f.indexOf('table_') === 0;
+    return loadFrames(seated).then((ok) => {
+      modelsReady = ok.length >= MODEL_KINDS.length * TABLE_FRAMES.length && ok.every(Boolean);
+      trickle((f) => !seated(f));
       return modelsReady;
     });
   }
@@ -1001,55 +1009,56 @@ function bear3D(opt) {
     if (nodes.Tail) nodes.Tail.rotation.y = tail.ry + Math.sin(time * 2.2) * 0.18;
   }
 
+  const _look = new T.Vector3();
   function updateBrawlSprite(root, dt, speed, time, camera, motion) {
-    const pose = root.userData.pose;
+    const u = root.userData;
     const holding = !!motion.holding;
-    if (root.userData.wasHolding && !holding) root.userData.throwT = 0.38;
-    root.userData.wasHolding = holding;
-    if (root.userData.throwT > 0) root.userData.throwT -= dt;
+    if (u.wasHolding && !holding) u.throwT = 0.38;
+    u.wasHolding = holding;
+    if (u.throwT > 0) u.throwT -= dt;
+    if (u.punchT > 0) u.punchT -= dt;
+    u.hitT = u.pose === 'hit' ? (u.hitT || 0) + dt : 0;
 
-    if (camera) _camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
-    let frame = 'brawl_idle_front';
-    if (pose === 'battered' || root.userData.injuryLevel >= 3) frame = 'brawl_battered';
-    else if (pose === 'hit') frame = 'brawl_hit';
-    else if (root.userData.throwT > 0) frame = 'brawl_throw_release';
-    else if (holding) frame = 'brawl_throw_windup';
-    else if (speed > 0.35) {
-      root.userData.walkPhase += dt * 8;
-      let north = (motion.vz || 0) < -0.12 && Math.abs(motion.vz || 0) >= Math.abs(motion.vx || 0) * 0.85;
-      if (camera) {
-        _toTable.set(0, 0, -1).applyQuaternion(camera.quaternion);
-        _toTable.y = 0;
-        if (_toTable.lengthSq() > 1e-6) _toTable.normalize();
-        const away = (motion.vx || 0) * _toTable.x + (motion.vz || 0) * _toTable.z;
-        const side = (motion.vx || 0) * _camRight.x + (motion.vz || 0) * _camRight.z;
-        north = away > 0.12 && Math.abs(away) >= Math.abs(side) * 0.85;
-      }
-      if (north) frame = (Math.floor(root.userData.walkPhase) % 2) ? 'brawl_walk_back_2' : 'brawl_walk_back_1';
-      else frame = 'brawl_walk_' + ((Math.floor(root.userData.walkPhase) % 4) + 1);
-    }
-    applyBillboardFrame(root, frame);
-
-    let flip = !!root.userData.flipX;
-    if (camera && frame.indexOf('back') < 0 && frame !== 'brawl_idle_front' && frame.indexOf('hit') < 0 && frame.indexOf('battered') < 0) {
+    // Turn relative to the camera: 0 faces the viewer, 180 shows the back; left is the mirror image.
+    const moving = speed > 0.35;
+    if (camera) {
+      const vx = motion.vx || 0, vz = motion.vz || 0;
+      const useV = moving && Math.hypot(vx, vz) > 0.02;
+      const x = useV ? vx : (motion.faceX || 0), z = useV ? vz : (motion.faceZ != null ? motion.faceZ : 1);
       _camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
-      const side = (motion.vx || 0) * _camRight.x + (motion.vz || 0) * _camRight.z;
-      if (Math.abs(side) > 0.04) flip = side < 0;
-      else if (motion.faceX != null) {
-        const faceSide = motion.faceX * _camRight.x + (motion.faceZ || 0) * _camRight.z;
-        if (Math.abs(faceSide) > 0.08) flip = faceSide < 0;
+      camera.getWorldDirection(_look); _look.y = 0;
+      if (_look.lengthSq() > 1e-6) _look.normalize();
+      const right = x * _camRight.x + z * _camRight.z;
+      const toward = -(x * _look.x + z * _look.z);
+      const len = Math.hypot(right, toward);
+      if (len > 1e-4) {
+        u.yaw = Math.atan2(Math.abs(right), toward) * 180 / Math.PI;
+        if (Math.abs(right) / len > 0.12) u.flipX = right < 0;
       }
     }
-    root.userData.flipX = flip;
+    const yaw = u.yaw || 0;
+    const five = Math.round(yaw / 45) * 45;
+    const two = yaw <= 90 ? 45 : 135;
+    let frame;
+    if (motion.ko) frame = 'ko_' + (yaw < 22 ? 0 : 45);
+    else if (u.pose === 'hit') frame = 'fly' + (u.hitT < 0.1 ? 0 : u.hitT < 0.34 ? 1 : 2) + '_' + two;
+    else if (u.throwT > 0) frame = 'throw' + (u.throwT > 0.24 ? 1 : 2) + '_' + two;
+    else if (holding) frame = 'throw0_' + two;
+    else if (u.punchT > 0) frame = 'punch' + (u.punchT > 0.29 ? 0 : u.punchT > 0.12 ? 1 : 2) + '_' + two;
+    else if (moving) {
+      u.walkPhase += dt * 13;
+      frame = 'walk' + (Math.floor(u.walkPhase) % 8) + '_' + five;
+    } else frame = 'idle_' + five;
+    applyBillboardFrame(root, frame);
+    u.topY = (BRAWL_TOP[u.kind] || 1.95) + (holding ? 1.0 : 0) - (motion.ko ? 0.5 : 0);
     syncBillboard(root, camera, dt, time);
+    if (holding && moving && u.billboard) u.billboard.position.y += Math.abs(Math.sin(time * 11)) * 0.09;
   }
 
   function updateTable(root, dt, time, camera) {
     if (root && root.userData.sprite25d) {
-      const pose = root.userData.pose;
-      const frame = pose === 'hit' ? 'table_hit' : ((pose === 'battered' || root.userData.injuryLevel > 0) ? 'table_battered' : 'table_normal');
-      applyBillboardFrame(root, frame);
-      root.userData.flipX = faceTableFlip(root, camera);
+      if (root.userData.smugT > 0) root.userData.smugT -= dt;
+      applyBillboardFrame(root, tableFrame(root, camera));
       syncBillboard(root, camera, dt, time || 0);
       return;
     }

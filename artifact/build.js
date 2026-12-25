@@ -8,7 +8,7 @@ const rd = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const wr = (p, s) => { const f = path.join(OUT, p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); };
 fs.rmSync(OUT, { recursive: true, force: true });
 
-for (const f of ['tiles', 'audio', 'assets_plush', 'tile3d', 'characters', 'room', 'viewport', 'brawl', 'director', 'finale', 'game', 'lobby']) wr('js/' + f + '.js', rd('public/js/' + f + '.js'));
+for (const f of ['tiles', 'audio', 'assets_plush', 'tile3d', 'sprite_meta', 'characters', 'room', 'viewport', 'brawl', 'director', 'finale', 'game', 'lobby']) wr('js/' + f + '.js', rd('public/js/' + f + '.js'));
 wr('js/engine.js', rd('src/engine.js'));
 wr('js/net-room.js', rd('artifact/net-room.js'));
 wr('js/platform.js', rd('artifact/platform.js').replace('__PAGE_URL__', process.argv[2] || ''));

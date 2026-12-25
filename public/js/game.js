@@ -115,6 +115,25 @@ window.GameApp = (function () {
     };
   }
 
+  // How the player's view is laid out: neighbours sit large in the corners, half turned to the table.
+  // x / y / z = where they sit, size = character scale, chair = chair position and turn.
+  function closeSeat(vis, kind) {
+    const wide = tableAspect() > 1.7;
+    if (vis === 2) return { x: 0, y: -0.62, z: -2.3, size: 1.284, chair: [0, -0.75, -3.5], ry: 0 };
+    const s = vis === 1 ? 1 : -1, x = wide ? 3.75 : 2.82;
+    return { x: s * x, y: -0.06, z: -0.2, size: kind === 'rabbit' ? 0.959 : 1.033, chair: [s * (x + 0.1), -0.6, -1.5], ry: -s * 0.45 };
+  }
+  // The cloth is wider than the tiles need, so the side walls move out by this much.
+  const sideShift = () => (spectator ? 0 : tableAspect() > 1.7 ? 0.9 : 0.46);
+  let tableObj = null;
+  let widthNow = 0;
+  function fitTable() {
+    const w = spectator ? GameRoom.TW_ : tableAspect() > 1.7 ? 5.2 : 4.3;
+    if (!tableObj || w === widthNow) return false;
+    widthNow = w; tableObj.userData.setWidth(w);
+    return true;
+  }
+
   function spriteSeat(vis, kind) {
     const slot = seatLayout(vis, kind);
     const dir = SEAT_DIR[vis] || SEAT_DIR[0];
@@ -137,8 +156,16 @@ window.GameApp = (function () {
       const seat = spriteSeat(vis, kind);
       // Pull the chair back along the seat ray so the tilted billboard clears the cushion and backrest.
       const chairBack = 0.36;
-      ch.position.set(seat.x + seat.dir[0] * chairBack, 0, seat.z + seat.dir[1] * chairBack);
-      ch.rotation.y = seat.slot.chairRy;
+      if (spectator || vis === 0) {
+        ch.position.set(seat.x + seat.dir[0] * chairBack, 0, seat.z + seat.dir[1] * chairBack);
+        ch.rotation.y = seat.slot.chairRy;
+        ch.scale.setScalar(1);
+      } else {
+        const c = closeSeat(vis, kind);
+        ch.position.set(c.chair[0], c.chair[1], c.chair[2]);
+        ch.rotation.y = c.ry;
+        ch.scale.setScalar(1.25);
+      }
       ch.visible = spectator || vis !== 0;
       ch.traverse((obj) => { if (obj.isMesh) obj.renderOrder = 0; });
     }
@@ -148,6 +175,7 @@ window.GameApp = (function () {
   function visOf(abs) { return spectator ? abs : (abs - mySeat + 4) % 4; }
   function absOf(vis) { return spectator ? vis : (vis + mySeat) % 4; }
   function seatPos(sf, along, out) {
+    if (sf.o[0]) out += sideShift();
     return [sf.r[0] * along + sf.o[0] * out, sf.r[1] * along + sf.o[1] * out];
   }
 
@@ -171,11 +199,10 @@ window.GameApp = (function () {
     const h = Math.max(1, GameViewport.height());
     return w / h;
   }
-  // Table fills the screen above the hand; people sit small around its edge.
-  const aspectLook = (a) => (a > 1.7 ? 0.76 : 0.7);
+  // Low and close, like sitting at the table: faces first, cloth running down to the hand.
   function setPlayCamera(aspect) {
-    camera.position.set(0, 5.5, 3.3);
-    camera.lookAt(0, aspectLook(aspect), -0.12);
+    camera.position.set(0, 4.5, 4.28);
+    camera.lookAt(0, 1.05, -0.13);
     camera.fov = aspect > 1.7 ? 41 : 39 + Math.min(9, (1.7 - aspect) * 14);
   }
   function resetPlayCamera() {
@@ -194,6 +221,8 @@ window.GameApp = (function () {
     ensureRenderer();
     GameRoom.init(scene, renderer);
     const table = GameRoom.makeTable();
+    tableObj = table;
+    fitTable();
     tableModeGroup.add(table);
     tableTopY = table.userData.top;
     for (let vis = 0; vis < 4; vis++) {
@@ -253,9 +282,11 @@ window.GameApp = (function () {
       const seat = spriteSeat(vis, p.kind);
       const slot = seat.slot;
       const obj = GameChars.createCharacter(p.kind, { seatIdx: abs, mode: 'table', scale: 1 });
-      obj.position.set(seat.x, 0.64, seat.z);
+      const near = spectator ? null : closeSeat(vis, p.kind);
+      if (near) obj.position.set(near.x, near.y, near.z);
+      else obj.position.set(seat.x + seat.dir[0] * 0.14, 0.4, seat.z + seat.dir[1] * 0.14);
       obj.rotation.y = 0;
-      obj.scale.setScalar(spectator ? slot.scale : (vis === 2 ? 0.72 : 0.84));
+      obj.scale.setScalar(near ? near.size : slot.scale * 0.62);
       if (obj.userData.shadow && !obj.userData.sprite25d) obj.userData.shadow.position.y = 0.012 - slot.pos[1];
       tableModeGroup.add(obj);
       GameChars.setInjury(obj, p.injury || 0);
@@ -477,14 +508,17 @@ window.GameApp = (function () {
       if (!el) return;
       const at = (y) => { const v = oc.basePos.clone(); v.y += y; v.project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
       const w = el.offsetWidth || 120, h = el.offsetHeight || 34;
-      let [x, y] = at(-0.16);
-      if (oc.vis === 2) { x += w * 0.5 + H * 0.09; y = at(0.55)[1]; }
+      const low = H < 480;
+      let [x, y] = at(0);
+      // Across the table: beside the head. Neighbours: against the screen edge, below the paws.
+      if (oc.vis === 2) { x += w * 0.5 + H * 0.24; y = H * (low ? 0.17 : 0.2); }
+      else { x = oc.vis === 3 ? 0 : W; y = H * (low ? 0.62 : 0.665); }
       x = Math.max(safe.l + 8 + w / 2, Math.min(W - safe.r - 8 - w / 2, x));
       y = Math.max(8 + h / 2, y);
       el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
       el.style.transform = 'translate(-50%,-50%)';
       const bub = document.getElementById('bub' + oc.vis);
-      if (bub) { bub.style.left = x + 'px'; bub.style.right = 'auto'; bub.style.top = Math.max(8, at(1.0)[1]) + 'px'; bub.style.transform = 'translateX(-50%)'; }
+      if (bub) { bub.style.left = x + 'px'; bub.style.right = 'auto'; bub.style.top = Math.max(8, H * (oc.vis === 2 ? 0.3 : 0.44)) + 'px'; bub.style.transform = 'translateX(-50%)'; }
     });
   }
 
@@ -509,7 +543,7 @@ window.GameApp = (function () {
       }
     });
 
-    const faceDownSeats = spectator ? [0, 1, 2, 3] : [absOf(2)];
+    const faceDownSeats = spectator ? [0, 1, 2, 3] : [absOf(1), absOf(2), absOf(3)];
     faceDownSeats.forEach((abs) => {
       const vis = visOf(abs);
       const opp2N = view.players[abs].handCount;
@@ -837,6 +871,7 @@ window.GameApp = (function () {
     mySeat = spectator ? 0 : next.you;
     document.body.classList.toggle('spectator', spectator);
     layoutChairs();
+    fitTable();
     if (!spectator) resetPlayCamera();
     if (window.GameDirector) {
       GameDirector.bindUi();
@@ -908,6 +943,7 @@ window.GameApp = (function () {
       const v = oc.basePos.clone(); v.y += 0.55; v.project(camera);
       x = (v.x + 1) / 2 * W; y = (1 - v.y) / 2 * H;
       oc.hopAt = performance.now();
+      oc.obj.userData.smugT = 1.6;
     }
     const size = Math.max(54, Math.min(120, H * 0.19)) * (cls === 'hu' ? 1.35 : 1);
     const el = document.createElement('div');
@@ -1275,7 +1311,11 @@ window.GameApp = (function () {
       setPlayCamera(camera.aspect);
     }
     camera.updateProjectionMatrix();
-    if (view && !(window.GameBrawl && GameBrawl.isActive())) { renderHand(); placeBadges(); }
+    if (view && !(window.GameBrawl && GameBrawl.isActive())) {
+      // Turning the device changes how wide the table is and where people sit.
+      if (fitTable()) { rebuildOpponents(); renderBoard(); }
+      renderHand(); placeBadges();
+    }
   }
   function realignView() {
     window.scrollTo(0, 0);
