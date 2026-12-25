@@ -650,9 +650,11 @@ function bear3D(opt) {
     return spritePath(who, 'table_' + pose);
   }
 
+  const ART = 2;
   function spritePath(kind, frame) {
     const key = kind + '/' + frame;
-    return (window.SPRITE_URLS && window.SPRITE_URLS[key]) || (window.ASSET_BASE || '/') + 'assets/characters_25d/sprites/' + key + '.webp';
+    // Browsers keep pictures for an hour. Raise ART whenever pictures change, or old ones get drawn at the new size.
+    return (window.SPRITE_URLS && window.SPRITE_URLS[key]) || (window.ASSET_BASE || '/') + 'assets/characters_25d/sprites/' + key + '.webp?v=' + ART;
   }
 
   function loadSpriteTex(kind, frame, onDone) {

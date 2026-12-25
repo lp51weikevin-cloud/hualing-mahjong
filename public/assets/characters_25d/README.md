@@ -3,7 +3,7 @@
 花貓 `cat`、小狐 `fox`、棕熊 `bear`、白兔 `rabbit`，原創造型的絨毛玩偶，由 Blender Cycles 預先算圖。
 
 - 共 292 張 WebP（每隻 73 張），4.61 MB，已裁掉透明邊。
-- 裁切位置在 `public/js/sprite_meta.js`（`window.SPRITE_META[角色][圖名] = [x, y, w, h]`，0～1）。換圖時兩者要一起更新，否則角色會跳動。
+- 裁切位置在 `public/js/sprite_meta.js`（`window.SPRITE_META[角色][圖名] = [x, y, w, h]`，0～1）。換圖時兩者要一起更新，否則角色會跳動；也要把 `characters.js` 的 `ART` 版本號加 1，否則瀏覽器會繼續用舊圖。
 - 對齊點：牌桌 `(0.5, 0.8303)`、世界尺寸 4；大亂鬥 `(0.5, 0.745)`、世界尺寸 3.35。
 
 ## 圖名
