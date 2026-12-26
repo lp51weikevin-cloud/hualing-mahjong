@@ -75,6 +75,7 @@ class Nian {
       }
     }
   }
+  release() { for (const t in this.s) this.s[t].hold = false; }
   gone(p) { if (this.roleOf(p) === 'shield') this.s[p.team].hold = false; }
   skip() { if (!this.over) { this.win = false; this.over = 0.1; } }
   screen() {

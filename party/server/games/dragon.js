@@ -66,6 +66,7 @@ class Dragon {
     return this.left <= 0 || teams.every((t) => this.d[t].fin);
   }
   held(t) { let n = 0; for (const p of this.room.members(t)) if (this.hold.has(p.id)) n++; return n; }
+  release() { this.hold.clear(); this.pend.clear(); }
   gone(p) { this.hold.delete(p.id); this.pend.delete(p.id); }
   skip() { this.left = 0; }
   chant() { return this.st === 'go' ? Math.min(4, Math.floor((1 - Math.max(0, this.sleft) / this.dur) * 4.4)) : 5; }

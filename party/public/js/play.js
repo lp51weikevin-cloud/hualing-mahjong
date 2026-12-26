@@ -25,13 +25,13 @@ const bindZoo = (f) => app.querySelectorAll('[data-a]').forEach((b) => { b.oncli
 const bar = (x) => `<div class="team" style="--c:${TEAMS[me.team][1]}">${S && S.prac && ['count', 'play'].includes(S.ph) ? `<em>${t('試玩')}</em>` : ''}${t(TEAMS[me.team][0])}　${x}</div>`;
 const mates = () => `<div class="mates">${me.mates.slice(0, 7).map((p) => `<div class="${p.id === me.id ? 'me2' : ''}"><img src="${spr(p.animal, 'idle')}" alt="">${esc(p.name)}</div>`).join('')}</div>`;
 function draw() {
-  if (!me) return; const g = S.g, k = [S.ph, S.ph === 'lobby' ? S.mode : '', S.game, me.team, me.mates.map((x) => x.id + x.animal).join(), S.pause, S.prac, S.ph === 'intro' ? S.step : '', S.ph === 'count' ? S.cd : '', g ? (S.game === 'few' ? g.n + g.st : S.game === 'nian' ? g.role + g.stun + (g.over || 0) : g.fin ? 'f' : '') : ''].join('|');
+  if (!me) return; const g = S.g, k = [S.ph, S.ph === 'lobby' ? S.mode : '', S.game, me.team, me.mates.map((x) => x.id + x.animal).join(), S.pause, S.rs, S.prac, S.ph === 'intro' ? S.step : '', S.ph === 'count' ? S.cd : '', g ? (S.game === 'few' ? g.n + g.st : S.game === 'nian' ? g.role + g.stun + (g.over || 0) : g.fin ? 'f' : '') : ''].join('|');
   if (k !== vkey) { if (view && view.off) view.off(); vkey = k; app.className = ''; app.style.background = ''; view = build() || {}; if (view.up) view.up(S.g || S); fit(); } else if (view.up) view.up(S.g || S);
 }
 // 英文字比較長，大字放不下時自動縮小
 function fit() { app.querySelectorAll('h1,.num,.hold b').forEach((e) => { e.style.whiteSpace = 'nowrap'; const max = e.closest('.c') ? e.closest('.c').clientWidth * 0.84 : app.clientWidth - 32; const r = document.createRange(); r.selectNodeContents(e); const w = r.getBoundingClientRect().width; if (w > max) e.style.fontSize = Math.floor(parseFloat(getComputedStyle(e).fontSize) * max / w) + 'px'; }); }
 function build() {
-  if (S.pause) { app.innerHTML = `${bar(esc(me.name))}<div class="grow"><h1 class="kai">${t('暫停中')}</h1><p class="s">${t('等主持人繼續')}</p></div>`; return; }
+  if (S.pause) { app.innerHTML = `${bar(esc(me.name))}<div class="grow">${S.rs ? `<h2>${t('準備繼續')}</h2><div class="num kai" style="font-size:44vw">${S.rs}</div>` : `<h1 class="kai">${t('暫停中')}</h1><img class="me" src="${spr(me.animal, 'idle')}" alt=""><p class="s">${t('等主持人繼續')}</p>`}</div>`; return; }
   return ({ lobby, teams, intro, ready, official, count, play, result, final })[S.ph]();
 }
 function lobby() {

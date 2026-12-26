@@ -29,6 +29,15 @@ for (const humans of [0, 1, 7, 23, 50, 60]) {
   }
   r.host({ a: 'final' }); run(0.2); if (ps[0]) assert(last(ps[0], 's').r.rank >= 1); r.host({ a: 'lobby' }); run(0.2); assert.strictEqual(r.phase, 'lobby'); assert.strictEqual(r.humans().length, ps.length);
 }
+{ // 主持人：暫停、繼續倒數、重新開始、停止、結算後重賽
+  const r = hub.create(), c = conn(); r.join(c, { name: 'a' }); r.host({ a: 'split' }); const p = c.player;
+  r.host({ a: 'game', g: 'dragon' }); run(2); r.host({ a: 'pause', on: true }); run(60); assert.strictEqual(r.step, 0, '說明也能暫停'); r.host({ a: 'pause', on: false }); run(7); assert.strictEqual(r.step, 1);
+  r.host({ a: 'redo' }); assert.strictEqual(r.step, 0); r.host({ a: 'try' }); run(5); assert(r.prac && r.phase === 'play'); r.host({ a: 'redo' }); run(5); assert(r.prac && r.phase === 'play', '試玩重來還是試玩');
+  r.host({ a: 'stop' }); assert.strictEqual(r.phase, 'teams'); assert.strictEqual(r.game, null); r.host({ a: 'game', g: 'dragon' }); r.host({ a: 'go' }); run(9); assert(!r.prac && r.phase === 'play');
+  r.input(p, { a: 'down', k: 0 }); assert(r.game.hold.has(p.id)); r.host({ a: 'pause', on: true }); assert(!r.game.hold.has(p.id), '暫停等於全部放開'); run(0.1); assert.strictEqual(last(c, 's').pause, 1); const left = r.game.left; run(5); r.host({ a: 'pause', on: false }); run(2); assert.strictEqual(r.game.left, left, '倒數時還沒開始'); assert(last(c, 's').rs >= 1); r.host({ a: 'pause' }); run(3); assert(r.paused, '倒數中可以再按暫停'); r.host({ a: 'pause', on: false }); run(4); assert(!r.paused && r.game.left < left);
+  r.host({ a: 'redo' }); assert.strictEqual(r.phase, 'official'); run(9); assert(r.game.left > 85); assert(Object.values(r.total).every((x) => x === 0)); r.host({ a: 'skip' }); run(1); assert.strictEqual(r.phase, 'result'); const had = Object.values(r.total).some((x) => x > 0); assert(had); r.host({ a: 'redo' }); assert.strictEqual(r.phase, 'official'); assert(Object.values(r.total).every((x) => x === 0), '重賽收回分數'); assert(!r.played.includes('dragon'));
+  run(9); r.host({ a: 'pause', on: true }); r.host({ a: 'stop' }); assert(!r.paused); r.host({ a: 'stop' }); assert.strictEqual(r.phase, 'teams');
+}
 { // 自己選隊
   const r = hub.create(), cs = []; r.host({ a: 'cfg', mode: 'pick', count: 0 }); for (let i = 0; i < 9; i++) { const c = conn(); r.join(c, { name: 'p' + i }); cs.push(c); if (i < 6) r.input(c.player, { a: 'want', v: 8 }); }
   r.host({ a: 'split' }); assert(r.members(8).filter((p) => !p.bot).length >= 6); assert(r.liveTeams().length >= 3); assert(cs.every((c) => c.player.team !== null));

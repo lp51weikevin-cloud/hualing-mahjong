@@ -14,10 +14,10 @@ function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stag
 function onMsg(m) {
   if (m.t === 'hosted') { const o = store.get('party-host') || {}; store.set('party-host', { code: m.code, token: m.token, at: Date.now() }); if (o.code !== m.code) { const q = store.get('party-qs'); if (q) H('qs', q); } if (location.search) history.replaceState(0, '', '/screen'); return; }
   if (m.t === 'err') { alert(t(m.msg)); return; }
-  if (m.t === 'full') { const old = S; S = m; if (m.g) G = m.g; $('#paused').hidden = !m.pause; $('#bPause').textContent = t(m.pause ? '繼續' : '暫停'); $('#bPause').hidden = !['play', 'count'].includes(m.ph); $('#bSkip').hidden = m.ph !== 'play'; $('#bSkip').textContent = t(m.prac ? '結束試玩' : '跳過這關'); $('#lost').hidden = true; render(old); return; }
+  if (m.t === 'full') { const old = S; S = m; if (m.g) G = m.g; hostUI(old); $('#lost').hidden = true; render(old); return; }
   if (m.t === 'g' && S && S.ph === 'play') { G = m.g; if (cur && cur.up) cur.up(G); }
 }
-const tune = () => S && Snd.music(S.ph === 'play' ? (S.game === 'nian' ? 'boss' : S.game === 'few' ? 'lobby' : 'play') : ['lobby', 'teams', 'ready'].includes(S.ph) ? 'lobby' : null);
+const tune = () => S && Snd.music(S.pause ? null : S.ph === 'play' ? (S.game === 'nian' ? 'boss' : S.game === 'few' ? 'lobby' : 'play') : ['lobby', 'teams', 'ready'].includes(S.ph) ? 'lobby' : null);
 function render(old) {
   if (S.ph !== 'intro') { TutScene.stop(); Film.stop(); }
   const k = [S.code, S.ph, S.prac, S.game, S.ph === 'count' ? S.cd : '', S.ph === 'result' ? S.played.length : ''].join();
@@ -27,6 +27,17 @@ function render(old) {
     cur = ({ lobby, teams, intro, ready, official, count, play, result, final })[S.ph](); tune();
   }
   if (S.ph === 'play' && S.prac && !$('.prac')) view.insertAdjacentHTML('beforeend', ribbon()); if (cur && cur.sync) cur.sync(old); if (S.ph === 'play' && G && cur.up) cur.up(G, S.ev);
+}
+// ---------- 主持人控制：右下角暫停鍵，暫停後出現大按鈕 ----------
+const LIVE = ['intro', 'official', 'count', 'play']; let sure = null;
+function hostUI(old) {
+  const on = LIVE.includes(S.ph); $('#hold').hidden = !on || !!S.pause; $('#hold span').textContent = t('暫停'); const el = $('#paused'); el.hidden = !S.pause; $('#bar').classList.toggle('up', !!S.pause); $('#bar').classList.toggle('solo', !on || !!S.pause);
+  if (!S.pause) { sure = null; if (old && old.pause) { el.innerHTML = ''; tune(); if (S.ph === 'play') Snd.gong(); } return; }
+  if (!old || !old.pause) { tune(); Film.pause(); }
+  if (S.rs > 0) { el.innerHTML = `<div class="pz"><div class="kai t">${bi('準備繼續')}</div><div class="kai t n">${S.rs}</div></div>`; Snd.beat(3 - S.rs); return; }
+  const B = (a, z, c) => `<button class="btn ${c}" data-c="${a}">${bi(sure === a ? '再按一次確認' : z)}</button>`;
+  el.innerHTML = `<div class="pz"><div class="kai t">${bi('暫停中')}</div><p>${bi('全部手機都停住了，不會扣分')}</p><button class="btn g go" data-c="resume">${bi('繼續')}</button><div class="rw">${B('redo', '重新開始這關', 'o')}${B('stop', '停止，回到選關', 'r')}${S.ph === 'play' ? B('skip', S.prac ? '結束試玩' : '直接結算', 's') : ''}</div></div>`;
+  el.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { const a = b.dataset.c; if (a === 'resume') return H('pause', { on: false }); if (sure !== a && !(a === 'skip' && S.prac)) { sure = a; hostUI(S); setTimeout(() => { if (sure === a && S.pause) { sure = null; hostUI(S); } }, 4000); return; } sure = null; H(a); }; });
 }
 // ---------- 等待室 ----------
 function lobby() {
@@ -59,7 +70,7 @@ const gn = (g) => t(GAME[g].name).replace(/[！!]/, '');
 const gameBtns = () => { const nx = ORDER.find((g) => !S.played.includes(g)); return ORDER.map((g) => `<button class="btn ${g === nx ? 'g' : 's'} ${S.played.includes(g) ? 'done' : ''}" data-game="${g}">${S.played.includes(g) ? t('再玩 {0}', gn(g)) : gn(g)}</button>`).join(''); };
 const bindG = () => view.querySelectorAll('[data-game]').forEach((b) => { b.onclick = () => H('game', { g: b.dataset.game }); });
 function teams() {
-  const ts = live(); view.innerHTML = `<div class="kai t h1">${bi('找到你的隊友！')}</div><div class="sub">${bi('看手機上的隊名和顏色，跟隊友坐在一起')}</div><div class="grid ${ts.length <= 3 ? 'few-t' : ''}">${ts.map((t0, i) => `<div class="tc" style="--c:${TEAMS[t0][1]};animation-delay:${i * 0.09}s"><h3>${tb(t0)}</h3><div class="m">${mem(t0).map((p) => `<div class="${p.bot ? 'bot' : ''}"><img src="${spr(p.animal, 'idle')}" alt="">${esc(p.name)}</div>`).join('')}</div></div>`).join('')}</div><div class="foot"><button class="btn s" data-h="split">${t('重新分隊')}</button>${gameBtns()}</div>`;
+  const ts = live(); view.innerHTML = `<div class="kai t h1">${bi('找到你的隊友！')}</div><div class="sub">${bi('看手機上的隊名和顏色，跟隊友坐在一起')}</div><div class="grid ${ts.length <= 3 ? 'few-t' : ''}">${ts.map((t0, i) => `<div class="tc" style="--c:${TEAMS[t0][1]};animation-delay:${i * 0.09}s"><h3>${tb(t0)}</h3><div class="m">${mem(t0).map((p) => `<div class="${p.bot ? 'bot' : ''}"><img src="${spr(p.animal, 'idle')}" alt="">${esc(p.name)}</div>`).join('')}</div></div>`).join('')}</div><div class="foot"><button class="btn s" data-h="split">${t('重新分隊')}</button>${gameBtns()}${S.played.length ? `<button class="btn s" data-h="final">${t('公布總冠軍')}</button>` : ''}</div>`;
   bindG(); Film.preload(ORDER.find((g) => !S.played.includes(g)) || 'few'); Snd.good(); const r0 = JSON.stringify(S.roster); return { sync() { if (JSON.stringify(S.roster) !== r0) { key = ''; view.innerHTML = ''; cur = teams(); key = [S.code, S.ph, S.game, '', ''].join(); } } };
 }
 function intro() { // 動畫說明
@@ -69,7 +80,7 @@ function intro() { // 動畫說明
   return { sync() { if (S.ev === 'step' || at !== S.step) { at = S.step; const x = TUT[S.game][at]; $('#sn').textContent = `${at + 1} / ${S.steps}`; $('#cp').innerHTML = bi(x[1]); $('#mk').innerHTML = demo(x[0]); $('.dots').innerHTML = TUT[S.game].map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join(''); fx.textContent = ''; TutScene.stop(); if (!Film.play($('#scene'), S.game, at)) TutScene.play($('#scene'), S.game, at); } } };
 }
 function ready() { Snd.good(); const a = ['sheep', 'cat', 'panda', 'fox', 'pig', 'penguin', 'rabbit', 'frog']; view.innerHTML = `<div class="kai t h1" style="font-size:96px">${bi('試玩結束，都學會了嗎？')}</div><div class="rdy">${a.map((x, i) => `<img src="${spr(x, i % 2 ? 'idle' : 'cheer')}" alt="" style="animation-delay:-${i * 0.13}s">`).join('')}</div><div class="cap" style="top:690px"><div>${bi('接下來是正式比賽，會計分！')}</div></div><div class="foot" style="bottom:60px"><button class="btn s" data-h="tut">${t('再看一次說明')}</button><button class="btn s" data-h="try">${t('再試玩一次')}</button><button class="btn g" data-h="go" style="font-size:56px;padding:22px 80px">${t('正式開始！')}</button></div>`; return {}; }
-function official() { view.innerHTML = `<div class="rays"></div><div class="off kai t">${bi('正式比賽開始！')}</div><div class="off2">${bi(GAME[S.game].name)}</div><div class="off3">${bi('現在開始計分！')}</div>`; Snd.win(); confetti(140); return {}; }
+function official() { view.innerHTML = `<div class="rays"></div><div class="ann kai t">${bi('正式比賽開始！')}</div><div class="off2">${bi(GAME[S.game].name)}</div><div class="off3">${bi('現在開始計分！')}</div>`; Snd.win(); confetti(140); return {}; }
 function count() { const w = S.prac ? '試玩開始！' : '開始！'; view.innerHTML = `${S.prac ? ribbon() : ''}<div id="cd" class="kai t"><span>${S.cd > 0 ? S.cd : bi(w)}</span></div>`; if (!S.cd) $('#cd').style.fontSize = '260px'; if (S.cd) Snd.beat(3 - S.cd); else Snd.gong(); return {}; }
 const ribbon = () => `<div class="prac">${t('試玩中，不計分')}${LANG.cur === 'both' ? ' · ' + EN['試玩中，不計分'] : ''}</div>`;
 const clock = (s) => { const n = Math.ceil(s); return n >= 60 ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` : String(n); };
@@ -139,6 +150,7 @@ function confetti(n, x0 = 0, w = 1920) { const C = ['#ffd23c', '#ff6a55', '#fff'
 function result() {
   const r = S.result, n = r.rows.length, rh = Math.min(n <= 5 ? 128 : 96, (r.awards.length ? 660 : 720) / n - 9); const title = r.game === 'nian' ? bi(r.win ? '年獸被打倒了！' : '年獸跑掉了，下次再戰') : bi('{0} 成績', GAME[r.game].name);
   view.innerHTML = `<div class="kai t h1">${title}</div><div class="sub">${bi(r.mul > 1 ? '這一關分數加倍' : '名次換成積分，累計到總冠軍')}</div><div class="rows" style="--rh:${rh}px">${r.rows.map((x, i) => `<div class="row" style="--c:${TEAMS[x.t][1]};animation-delay:${(n - i) * 0.12}s"><span class="n kai">${x.rank}</span>${tag(x.t)}<span class="an">${mem(x.t).map((p) => `<img src="${spr(p.animal, x.rank <= 3 ? 'cheer' : 'idle')}" alt="">`).join('')}</span><span class="l">${esc(lab(x.label))}</span><span class="p">+${x.pt}</span></div>`).join('')}</div>${r.awards.length ? `<div class="aw">${r.awards.map(([k, b, u]) => `<div>${t(k)}${LANG.cur === 'both' ? ' ' + EN[k] : ''} <b>${esc(b.name)}</b> ${b.v} ${t(u)}</div>`).join('')}</div>` : ''}<div class="foot">${gameBtns()}<button class="btn ${S.played.length && ORDER.every((g) => S.played.includes(g)) ? 'g' : 's'}" data-h="final">${t('公布總冠軍')}</button></div>`;
+  view.insertAdjacentHTML('beforeend', `<button class="btn s rematch" id="rm">${t('重賽，這次不算分')}</button>`); { const b = $('#rm'); let ok = false; b.onclick = () => { if (ok) return H('redo'); ok = true; b.textContent = t('再按一次確認'); setTimeout(() => { ok = false; b.textContent = t('重賽，這次不算分'); }, 4000); }; }
   bindG(); { const nx = ORDER.find((g) => !S.played.includes(g)); if (nx) Film.preload(nx); } Snd.win(); confetti(90); return {};
 }
 function final() {
@@ -147,13 +159,14 @@ function final() {
   Snd.win(); confetti(260); const iv = setInterval(() => { if (S.ph !== 'final') clearInterval(iv); else confetti(60); }, 3500); return {};
 }
 // ---------- 操作 ----------
-document.addEventListener('click', (e) => { Snd.start(); tune(); keepAwake(); const b = e.target.closest('[data-h]'); if (!b) return; const a = b.dataset.h; if (a === 'skip' && !(S && S.prac) && !confirm(t('跳過這一關，直接結算？'))) return; if (a === 'split2') { H('lobby'); setTimeout(() => H('split'), 150); return; } H(a); });
+document.addEventListener('click', (e) => { Snd.start(); tune(); keepAwake(); const b = e.target.closest('[data-h]'); if (!b) return; const a = b.dataset.h; if (a === 'split' && S && S.played.length && !confirm(t('重新分隊會把目前的分數歸零，確定嗎？'))) return; if (a === 'split2') { H('lobby'); setTimeout(() => H('split'), 150); return; } H(a); });
+$('#hold').onclick = () => H('pause', { on: true });
 $('#bSnd').onclick = () => { $('#bSnd').textContent = t(Snd.toggle() ? '聲音：開' : '聲音：關'); };
 const LN = { both: '中英並列', zh: '中文', en: 'English' }, NX = { both: 'zh', zh: 'en', en: 'both' };
-function chrome() { stage.dataset.lang = LANG.cur; staticText(); $('#bLang').textContent = LN[LANG.cur]; $('#bSnd').textContent = t(Snd.on ? '聲音：開' : '聲音：關'); $('#bPause').textContent = t(S && S.pause ? '繼續' : '暫停'); document.documentElement.lang = LANG.cur === 'en' ? 'en' : 'zh-Hant'; }
+function chrome() { stage.dataset.lang = LANG.cur; staticText(); $('#bLang').textContent = LN[LANG.cur]; $('#bSnd').textContent = t(Snd.on ? '聲音：開' : '聲音：關'); if (S) hostUI(null); document.documentElement.lang = LANG.cur === 'en' ? 'en' : 'zh-Hant'; }
 $('#bLang').onclick = () => { LANG.cur = NX[LANG.cur]; try { localStorage.setItem(LK, LANG.cur); } catch (e) { /* 私密瀏覽 */ } chrome(); if (S) { key = ''; render(S); } }; chrome();
 $('#bFull').onclick = () => { const d = document, el = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) f.call(el); } };
-let hideT; const showBar = () => { const b = $('#bar'); b.classList.remove('off'); clearTimeout(hideT); hideT = setTimeout(() => { if (S && ['play', 'count'].includes(S.ph)) b.classList.add('off'); }, 3000); }; ['pointermove', 'pointerdown', 'keydown'].forEach((x) => addEventListener(x, showBar)); showBar();
-addEventListener('keydown', (e) => { if (e.target.closest('textarea,input')) return; if (e.key === 'p' || e.key === 'P') H('pause'); if (e.key === ' ' && e.target === document.body) { const g = view.querySelector('.foot .btn.g'); if (g) g.click(); e.preventDefault(); } });
+let hideT; const showBar = () => { const b = $('#bar'); b.classList.remove('off'); clearTimeout(hideT); hideT = setTimeout(() => { if (S && LIVE.includes(S.ph) && S.ph !== 'intro') b.classList.add('off'); }, 3000); }; ['pointermove', 'pointerdown', 'keydown'].forEach((x) => addEventListener(x, showBar)); showBar();
+addEventListener('keydown', (e) => { if (e.target.closest('textarea,input')) return; if (/^(p|Escape)$/i.test(e.key) && S && LIVE.includes(S.ph)) H('pause', { on: !S.pause || S.rs > 0 }); if (e.key === ' ' && e.target === document.body) { const g = view.querySelector('.foot .btn.g'); if (g) g.click(); e.preventDefault(); } });
 // 先載好圖片，避免開始時閃一下
 addEventListener('load', () => { const L = []; for (const [a] of ANIMALS) for (const p of ['idle', 'ride', 'ko', 'cheer']) L.push(spr(a, p)); for (let i = 0; i < 10; i++) L.push(pic('dragon_' + i), pic('cannon_' + i)); L.push(pic('nian'), pic('nian_hurt'), pic('bear_back'), pic('bear_front')); const go = () => { const u = L.shift(); if (!u) return; const i = new Image(); i.onload = i.onerror = go; i.src = u; }; go(); go(); go(); });

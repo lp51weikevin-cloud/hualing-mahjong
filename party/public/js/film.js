@@ -32,6 +32,7 @@ const Film = (() => {
     ],
   };
   return {
+    pause() { stop(); const v = document.querySelector('.film video'); if (v) v.pause(); TutScene.stop(); },
     preload(g) { for (let i = 0; i < TUT[g].length; i++) fetch(src(g, i)).then((r) => { if (r.status === 404) bad.add(g + i); }).catch(() => {}); },
     play(root, g, i) {
       stop(); if (bad.has(g + i)) return false; root.className = 'tscene film s-' + g; root.innerHTML = `<video muted playsinline webkit-playsinline preload="auto" src="${src(g, i)}"></video><div class="ov"></div>`;

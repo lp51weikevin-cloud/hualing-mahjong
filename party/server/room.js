@@ -8,6 +8,8 @@ const POINTS = [10, 8, 7, 6, 5, 4, 3, 2, 1, 1];
 const MAX_HUMANS = 80, SEATS = 5, OFFLINE_AUTO = 4, AFK = 14; // AFK：連著線但沒在玩，電腦暫時代班，一碰手機就換回本人
 // 每一步動畫說明的秒數；播完自動進入試玩
 const TUT = { few: [7, 7, 7.5, 6], dragon: [6.5, 7, 7.5, 6], nian: [6.5, 7, 6, 7.5, 6.5] };
+const LIVE = ['intro', 'official', 'count', 'play']; // 可以暫停、重來、停止的階段
+const RESUME = 3; // 按繼續後倒數幾秒才真的開始
 const id = (n = 9) => crypto.randomBytes(n).toString('base64url');
 const cleanName = (s) => Array.from(String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim()).slice(0, 8).join('');
 
@@ -15,7 +17,7 @@ class Room {
   constructor(code) {
     this.code = code; this.hostToken = id(18); this.players = new Map(); this.roster = {}; this.screens = new Set();
     this.phase = 'lobby'; this.mode = 'auto'; this.count = 0; this.game = null; this.gameName = null; this.prac = false; this.step = 0; this.played = []; this.total = {}; this.result = null;
-    this.paused = false; this.custom = []; this.useBank = true; this.dirty = new Set(); this.all = null; this.full = true; this.acc = { s: 0, p: 0 }; this.idle = 0; this.created = Date.now();
+    this.paused = false; this.rs = 0; this.custom = []; this.useBank = true; this.dirty = new Set(); this.all = null; this.full = true; this.acc = { s: 0, p: 0 }; this.idle = 0; this.created = Date.now();
   }
   get questions() { const q = [...this.custom, ...(this.useBank ? BANK : [])]; return q.length >= 1 ? q : BANK; }
   // ---- 名單 ----
@@ -69,16 +71,33 @@ class Room {
     } else if (a === 'qs' && Array.isArray(m.qs)) {
       this.custom = m.qs.slice(0, 60).filter((q) => Array.isArray(q) && (q.length === 3 || q.length === 6)).map((q) => q.map((x, i) => Array.from(String(x).trim()).slice(0, i > 3 || /^[\x00-\x7f]*$/.test(String(x)) ? (i % 3 ? 22 : 70) : i === 3 ? 70 : i ? 10 : 30).join(''))).filter((q) => q.every(Boolean)); this.useBank = m.bank !== false; this.full = true;
     } else if (a === 'split' && (this.phase === 'lobby' || this.phase === 'teams')) this.split();
-    else if (a === 'lobby') { for (const p of [...this.players.values()]) if (p.bot) this.players.delete(p.id); else p.team = null; this.roster = {}; this.game = null; this.phase = 'lobby'; this.paused = false; this.push('lobby'); }
+    else if (a === 'lobby') { for (const p of [...this.players.values()]) if (p.bot) this.players.delete(p.id); else p.team = null; this.roster = {}; this.clear(); this.phase = 'lobby'; this.push('lobby'); }
     else if (a === 'game' && GAMES[m.g] && ['teams', 'result', 'intro', 'ready', 'final'].includes(this.phase)) { this.gameName = m.g; this.game = null; this.prac = false; this.startTut(0); }
     else if (a === 'step' && this.phase === 'intro' && Number.isInteger(m.d)) this.startTut(Math.max(0, Math.min(TUT[this.gameName].length - 1, this.step + (m.d > 0 ? 1 : m.d < 0 ? -1 : 0))));
     else if (a === 'tut' && this.phase === 'ready') this.startTut(0);
     else if (a === 'try' && ['intro', 'ready'].includes(this.phase)) this.startCount(true);
     else if (a === 'go' && ['intro', 'ready'].includes(this.phase)) { this.phase = 'official'; this.cd = 3.6; this.push('official'); }
-    else if (a === 'pause' && (this.phase === 'play' || this.phase === 'count')) { this.paused = !this.paused; this.push('pause'); }
-    else if (a === 'skip' && this.phase === 'play' && this.game) { this.paused = false; this.game.skip(); }
+    else if (a === 'pause' && LIVE.includes(this.phase)) this.setPause(typeof m.on === 'boolean' ? m.on : !this.paused || this.rs > 0);
+    else if (a === 'redo' && (LIVE.includes(this.phase) || this.phase === 'ready' || this.phase === 'result')) this.redo();
+    else if (a === 'stop' && (LIVE.includes(this.phase) || this.phase === 'ready')) { this.clear(); this.prac = false; this.phase = 'teams'; this.push('teams'); }
+    else if (a === 'skip' && this.phase === 'play' && this.game) { this.paused = false; this.rs = 0; this.game.skip(); this.push('pause'); }
     else if (a === 'final' && ['result', 'teams'].includes(this.phase)) { this.phase = 'final'; this.push('final'); }
     else if (a === 'kick') { const p = this.players.get(m.id); if (p && !p.bot && this.phase === 'lobby') this.remove(p); }
+  }
+  clear() { this.game = null; this.paused = false; this.rs = 0; }
+  setPause(on) {
+    if (on) { this.paused = true; this.rs = 0; if (this.game && this.game.release) this.game.release(); }
+    else if (!this.paused) return;
+    else if (this.phase === 'play') this.rs = RESUME; // 倒數完才繼續，讓大家準備好
+    else { this.paused = false; if (this.phase === 'intro') return this.startTut(this.step); }
+    this.push('pause');
+  }
+  /* 重新開始這關：說明從頭播、試玩重來、正式比賽重新宣告；已經結算的會先收回這關的分數 */
+  redo() {
+    const ph = this.phase;
+    if (ph === 'result') { for (const x of this.result.rows) this.total[x.t] -= x.pt; const i = this.played.lastIndexOf(this.result.game); if (i >= 0) this.played.splice(i, 1); this.gameName = this.result.game; this.result = null; this.prac = false; }
+    this.clear();
+    if (ph === 'intro') this.startTut(0); else if (this.prac) this.startCount(true); else { this.phase = 'official'; this.cd = 3.6; this.push('official'); }
   }
   startTut(i) { this.phase = 'intro'; this.step = i; this.cd = TUT[this.gameName][i]; this.push('step'); }
   startCount(prac) { this.prac = prac; this.phase = 'count'; this.cd = 3.6; this.push('count'); }
@@ -99,7 +118,7 @@ class Room {
   // ---- 傳送 ----
   push(ev) { this.all = ev; this.full = true; }
   teamPush(t) { for (const i of this.roster[t] || []) this.dirty.add(i); }
-  common() { return { ph: this.phase, pause: this.paused ? 1 : 0, game: this.gameName, prac: this.prac ? 1 : 0, step: this.step, steps: this.gameName ? TUT[this.gameName].length : 0, cd: this.phase === 'count' ? Math.max(0, Math.ceil(this.cd - 0.6)) : 0 }; }
+  common() { return { ph: this.phase, pause: this.paused ? 1 : 0, rs: Math.ceil(this.rs), game: this.gameName, prac: this.prac ? 1 : 0, step: this.step, steps: this.gameName ? TUT[this.gameName].length : 0, cd: this.phase === 'count' ? Math.max(0, Math.ceil(this.cd - 0.6)) : 0 }; }
   sendPhone(p, withMe) {
     if (!p.conn) return; const o = { t: 's', ...this.common() };
     if (withMe) o.me = { id: p.id, name: p.name, animal: p.animal, team: p.team, code: this.code, mates: p.team === null ? [] : this.members(p.team).map((q) => ({ id: q.id, name: q.name, animal: q.animal, bot: q.bot ? 1 : 0 })) };
@@ -118,6 +137,7 @@ class Room {
     let alive = this.screens.size > 0;
     for (const p of this.players.values()) { if (p.bot) continue; if (p.conn) { alive = true; p.off = 0; const act = this.phase === 'play' && this.gameName !== 'few' && !this.paused; if (!act || (this.game.hold && this.game.hold.has && this.game.hold.has(p.id) && !p.auto)) p.afk = 0; else p.afk = (p.afk || 0) + dt; p.auto = p.afk > AFK; } else { p.off += dt; if (!p.auto && p.off > OFFLINE_AUTO) p.auto = true; } }
     this.idle = alive ? 0 : this.idle + dt;
+    if (this.paused && this.rs > 0) { const b = Math.ceil(this.rs); this.rs -= dt; if (this.rs <= 0) { this.rs = 0; this.paused = false; this.push('pause'); } else if (Math.ceil(this.rs) !== b) this.push('pause'); }
     if (!this.paused) {
       if (this.phase === 'intro') { this.cd -= dt; if (this.cd <= 0) { if (this.step + 1 < TUT[this.gameName].length) this.startTut(this.step + 1); else this.startCount(true); } }
       else if (this.phase === 'official') { this.cd -= dt; if (this.cd <= 0) this.startCount(false); }
