@@ -1,6 +1,6 @@
 'use strict';
 /* 打年獸：一隊一台砲車，裝填、瞄準、點火、舉盾分工，每 45 秒換工作。 */
-const TIME = 180, HP = 570, TURN = 45, FULL = 10;
+const TIME = 180, PT = 45, HP = 570, TURN = 45, FULL = 10;
 const ROLES = ['load', 'aim', 'fire', 'shield', 'load'];
 // 弱點在年獸身上的左右位置（以年獸中心為 0）
 const WEAK = [{ n: '胸口', x: 0, k: 'chest' }, { n: '左邊爪子', x: -0.22, k: 'paw' }, { n: '尾巴', x: 0.36, k: 'tail' }];
@@ -8,7 +8,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 class Nian {
   constructor(room, prac) {
     // 試玩：每 9 秒換工作，5 輪讓每個人都碰過每一種；年獸不扣血
-    this.prac = prac; this.TURN = prac ? 9 : TURN; this.room = room; this.name = 'nian'; this.left = prac ? 45 : TIME; this.t = 0; this.turn = 0; this.ev = [];
+    this.prac = prac; this.TURN = prac ? 9 : TURN; this.room = room; this.name = 'nian'; this.left = prac ? PT : TIME; this.t = 0; this.turn = 0; this.ev = [];
     const teams = room.liveTeams(); this.max = this.hp = teams.length * HP; this.bx = 0;
     this.s = {}; for (const t of teams) this.s[t] = { ammo: 0, aim: 0, hold: false, en: 3, stun: 0, resc: 0, dmg: 0, shots: 0, bt: rnd(0, 1), bl: 0, flash: 0 };
     this.stat = new Map(); this.weak = 0; this.weakLeft = 8; this.atkIn = prac ? 4 : 9; this.atk = null; this.over = 0; this.shieldBy = new Map(); this.assign();
@@ -94,5 +94,6 @@ class Nian {
   value(t) { return this.s[t] ? this.s[t].dmg : 0; }
   label(t) { return `傷害 ${this.s[t] ? this.s[t].dmg : 0}`; }
 }
+Nian.secs = [PT, TIME + 5];
 Nian.screenHz = 12; Nian.phoneHz = 5;
 module.exports = Nian;

@@ -7,3 +7,8 @@ main button{border-radius:24px;font-weight:900;color:#fff;font-size:24px;min-hei
 main .g{background:#2f8f4a}main .big{flex:1 0 128px;font-size:clamp(34px,11vw,52px)}main .y{background:#ffe08a;color:#5a1010}main .o{background:#d9781a}main .r{background:#c5281c}main .s{background:#ffffff24;font-size:21px}main .sure{background:#fff;color:#c01a12}
 .rw{display:flex;gap:12px;flex:none}.rw>*{flex:1;min-width:0}.rw .num{display:grid;place-items:center;font-size:23px;font-weight:900}
 main button,.st h1,.st p{text-wrap:balance}main .big{font-size:clamp(32px,10vw,48px)}
+#time{display:flex;flex:none;background:#3d1014;border-bottom:2px solid #f0c46455}#time div{flex:1;min-width:0;text-align:center;padding:7px 4px 8px}#time div+div{border-left:2px solid #ffffff1c}#time span{display:block;font-size:14px;font-weight:700;color:#ffd9b0;white-space:nowrap}#time b{display:block;font-size:22px;line-height:1.25;color:#ffe08a;font-variant-numeric:tabular-nums;white-space:nowrap}
+main button small{display:block;font-size:17px;font-weight:700;opacity:.9}.st p.gl{color:#ffe08a;min-height:27px}
+main{gap:10px}main .big{flex-basis:72px}.lsw button,header b{white-space:nowrap}.st{padding:2px 0 0}.st h1{font-size:clamp(26px,8vw,38px)}
+@media (max-width:350px){header{font-size:15px;gap:7px;padding:8px 10px}.lsw button{padding:5px 9px;font-size:13px}#time b{font-size:19px}#time span{font-size:12.5px}}
+@media (max-height:620px){main button{min-height:56px;font-size:21px;padding:6px 10px}main .big{font-size:32px}.st .tm{font-size:46px}}

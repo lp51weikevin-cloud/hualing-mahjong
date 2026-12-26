@@ -8,6 +8,7 @@ const POINTS = [10, 8, 7, 6, 5, 4, 3, 2, 1, 1];
 const MAX_HUMANS = 80, SEATS = 5, OFFLINE_AUTO = 4, AFK = 14; // AFK：連著線但沒在玩，電腦暫時代班，一碰手機就換回本人
 // 每一步動畫說明的秒數；播完自動進入試玩
 const TUT = { few: [7, 7, 7.5, 6], dragon: [6.5, 7, 7.5, 6], nian: [6.5, 7, 6, 7.5, 6.5] };
+const SEAT = 180, TALK = 90, AWARD = 120; // 估計秒數：分隊後找隊友坐好、每關主持人講話＋看成績、最後頒獎
 const LIVE = ['intro', 'official', 'count', 'play']; // 可以暫停、重來、停止的階段
 const RESUME = 3; // 按繼續後倒數幾秒才真的開始
 // 遙控器能做的事（踢人、改題目只能在大螢幕）
@@ -17,7 +18,7 @@ const cleanName = (s) => Array.from(String(s == null ? '' : s).replace(/[\u0000-
 
 class Room {
   constructor(code) {
-    this.code = code; this.hostToken = id(18); this.players = new Map(); this.roster = {}; this.screens = new Set(); this.remotes = new Set(); this.remoteToken = id(18); this.pairKey = null; this.acR = 0;
+    this.code = code; this.hostToken = id(18); this.players = new Map(); this.roster = {}; this.screens = new Set(); this.remotes = new Set(); this.remoteToken = id(18); this.pairKey = null; this.acR = 0; this.began = 0;
     this.phase = 'lobby'; this.mode = 'auto'; this.count = 0; this.game = null; this.gameName = null; this.prac = false; this.step = 0; this.played = []; this.total = {}; this.result = null;
     this.paused = false; this.rs = 0; this.custom = []; this.useBank = true; this.dirty = new Set(); this.all = null; this.full = true; this.acc = { s: 0, p: 0 }; this.idle = 0; this.created = Date.now();
   }
@@ -74,7 +75,19 @@ class Room {
   remote(m) { if (REMOTE.includes(m.a) && m.ph === this.phase) this.host(m); } // 畫面已經換了的舊指令不算
   remoteState() {
     const hs = this.humans();
-    return { t: 'rs', ...this.common(), code: this.code, mode: this.mode, count: this.count, auto: this.autoCount(), n: hs.length, on: hs.filter((p) => p.conn).length, played: this.played, teams: this.liveTeams().length, left: this.phase === 'play' && this.game ? Math.max(0, Math.ceil(this.game.over ? 0 : this.game.left)) : null, scr: this.screens.size };
+    return { t: 'rs', ...this.common(), code: this.code, mode: this.mode, count: this.count, auto: this.autoCount(), n: hs.length, on: hs.filter((p) => p.conn).length, played: this.played, teams: this.liveTeams().length, left: this.phase === 'play' && this.game ? Math.max(0, Math.ceil(this.game.over ? 0 : this.game.left)) : null, scr: this.screens.size, ...this.timing() };
+  }
+  // ---- 時間預估（秒）：照遊戲設定的上限算，中間加上主持人講話、看成績的時間 ----
+  gameSecs(g) { return TUT[g].reduce((a, b) => a + b, 0) + 10.8 + GAMES[g].secs[0] + GAMES[g].secs[1]; }
+  gameLeft() { // 現在這一關還要多久；不在關卡中就是 null
+    const g = this.gameName, ph = this.phase; if (!g || ![...LIVE, 'ready'].includes(ph)) return null; const [pr, re] = GAMES[g].secs, cd = Math.max(0, this.cd);
+    if (ph === 'intro') return cd + TUT[g].slice(this.step + 1).reduce((a, b) => a + b, 0) + 3.6 + pr + 7.2 + re;
+    if (ph === 'ready') return 7.2 + re; if (ph === 'official') return cd + 3.6 + re; if (ph === 'count') return cd + (this.prac ? pr + 7.2 : 0) + re;
+    const x = this.game; return !x ? 0 : (x.over ? 0 : x.remain ? x.remain() : Math.max(0, x.left)) + (this.prac ? 7.2 + re : 0);
+  }
+  timing() {
+    const now = this.gameLeft(), todo = Object.keys(GAMES).filter((g) => !this.played.includes(g) && !(now !== null && g === this.gameName));
+    return { el: this.began ? Math.round((Date.now() - this.began) / 1000) : null, gl: now === null ? null : Math.round(now), rest: this.phase === 'final' ? 0 : Math.round((this.phase === 'lobby' ? SEAT : this.phase === 'teams' && !this.played.length ? Math.max(0, SEAT - (Date.now() - this.began) / 1000) : 0) + (now === null ? 0 : now + TALK) + todo.reduce((a, g) => a + this.gameSecs(g) + TALK, 0) + AWARD), est: Object.fromEntries(Object.keys(GAMES).map((g) => [g, Math.round(this.gameSecs(g) / 60)])) };
   }
   sendRemotes() { if (!this.remotes.size) return; const s = JSON.stringify(this.remoteState()); for (const c of this.remotes) c.raw(s); this.acR = 0; }
   // ---- 主持人 ----
@@ -86,8 +99,8 @@ class Room {
       this.push('cfg');
     } else if (a === 'qs' && Array.isArray(m.qs)) {
       this.custom = m.qs.slice(0, 60).filter((q) => Array.isArray(q) && (q.length === 3 || q.length === 6)).map((q) => q.map((x, i) => Array.from(String(x).trim()).slice(0, i > 3 || /^[\x00-\x7f]*$/.test(String(x)) ? (i % 3 ? 22 : 70) : i === 3 ? 70 : i ? 10 : 30).join(''))).filter((q) => q.every(Boolean)); this.useBank = m.bank !== false; this.full = true;
-    } else if (a === 'split' && (this.phase === 'lobby' || this.phase === 'teams')) this.split();
-    else if (a === 'lobby') { for (const p of [...this.players.values()]) if (p.bot) this.players.delete(p.id); else p.team = null; this.roster = {}; this.clear(); this.phase = 'lobby'; this.push('lobby'); }
+    } else if (a === 'split' && (this.phase === 'lobby' || this.phase === 'teams')) { if (this.phase === 'lobby') this.began = Date.now(); this.split(); }
+    else if (a === 'lobby') { for (const p of [...this.players.values()]) if (p.bot) this.players.delete(p.id); else p.team = null; this.roster = {}; this.clear(); this.phase = 'lobby'; this.began = 0; this.push('lobby'); }
     else if (a === 'game' && GAMES[m.g] && ['teams', 'result', 'intro', 'ready', 'final'].includes(this.phase)) { this.gameName = m.g; this.game = null; this.prac = false; this.startTut(0); }
     else if (a === 'step' && this.phase === 'intro' && Number.isInteger(m.d)) this.startTut(Math.max(0, Math.min(TUT[this.gameName].length - 1, this.step + (m.d > 0 ? 1 : m.d < 0 ? -1 : 0))));
     else if (a === 'tut' && this.phase === 'ready') this.startTut(0);

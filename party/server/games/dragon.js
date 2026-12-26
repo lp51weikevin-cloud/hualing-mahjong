@@ -1,10 +1,10 @@
 'use strict';
 /* 一二三，舞龍頭：全隊一起按住前進，大熊回頭時全隊都要放開。 */
-const TIME = 90, SPEED = 2.55, BACK = 10, GRACE = 0.45, LATE = 1.1;
+const TIME = 90, PT = 25, SPEED = 2.55, BACK = 10, GRACE = 0.45, LATE = 1.1;
 const rnd = (a, b) => a + Math.random() * (b - a);
 class Dragon {
   constructor(room, prac) {
-    this.room = room; this.name = 'dragon'; this.left = prac ? 25 : TIME; this.t = 0; this.hold = new Set();
+    this.room = room; this.name = 'dragon'; this.left = prac ? PT : TIME; this.t = 0; this.hold = new Set();
     this.d = {}; for (const t of room.liveTeams()) this.d[t] = { pos: 0, fin: 0, stun: 0, caught: 0, hit: 0 };
     this.fins = 0; this.lookNo = 0; this.pend = new Map(); this.go();
   }
@@ -81,5 +81,6 @@ class Dragon {
   value(t) { const x = this.d[t]; return x ? (x.fin ? 1e6 - x.at * 100 : x.pos) : 0; }
   label(t) { const x = this.d[t]; return !x ? '' : x.fin ? `${x.at.toFixed(1)} 秒抵達` : `${Math.round(x.pos)} 步`; }
 }
+Dragon.secs = [PT, TIME];
 Dragon.screenHz = 12; Dragon.phoneHz = 4;
 module.exports = Dragon;

@@ -8,16 +8,27 @@ $('#code').textContent = code;
 const warn = (z) => { $('#warn').hidden = !z; $('#warn').textContent = z ? t(z) : ''; };
 const net = new Net(() => net.send({ t: 'remote', code, key, token }), (m) => {
   if (m.t === 'remoted') { token = m.token; key = null; store.set('party-remote', { code, token }); keepAwake(); return; }
-  if (m.t === 'noremote') { net.stop(); store.set('party-remote', null); S = null; warn(null); app.innerHTML = `<div class="st" style="margin:auto"><h1 class="kai">${t('遙控連結失效了')}</h1><p>${t('請在大螢幕按「手機遙控」，再掃一次新的 QR Code。')}</p></div>`; return; }
-  if (m.t === 'rs') { S = m; draw(); }
+  if (m.t === 'noremote') { net.stop(); store.set('party-remote', null); S = null; $('#time').hidden = true; warn(null); app.innerHTML = `<div class="st" style="margin:auto"><h1 class="kai">${t('遙控連結失效了')}</h1><p>${t('請在大螢幕按「手機遙控」，再掃一次新的 QR Code。')}</p></div>`; return; }
+  if (m.t === 'rs') { S = m; S.at = performance.now(); draw(); }
 }, (ok) => { app.style.opacity = ok ? 1 : 0.4; app.style.pointerEvents = ok ? '' : 'none'; if (!ok) warn('連線中斷，重新連線中…'); else if (S) draw(); });
 const H = (a, o) => { try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) { /* iPhone 不支援 */ } net.send({ t: 'h', a, ph: S.ph, ...o }); };
 const gn = (g) => t(GAME[g].name).replace(/[！!]/, '');
 /* 按鈕：[指令, 文字, 樣式, 參數, 是否要按兩次] */
 const B = (a, z, c = '', o = {}, twice = false) => { const id = a + JSON.stringify(o); return `<button class="${c}${sure === id ? ' sure' : ''}" data-a="${a}" data-o="${esc(JSON.stringify(o))}" ${twice ? 'data-w="1"' : ''}>${sure === id ? t('再按一次確認') : z}</button>`; };
-const st = (z, sub = '', tm = '') => `<div class="st"><h1 class="kai">${z}</h1>${sub ? `<p>${sub}</p>` : ''}${tm ? '<div class="tm kai" id="tm"></div>' : ''}</div>`;
+// 時間列：伺服器給秒數，手機自己往下數；停著等主持人時，預計結束時間會往後延
+const mins = (s) => Math.max(1, Math.round(s / 60));
+function times() {
+  if (!S) return; const go = (performance.now() - S.at) / 1000, run = !S.pause && ['intro', 'official', 'count', 'play'].includes(S.ph) ? go : 0, rest = Math.max(0, S.rest - run), end = new Date(Date.now() + rest * 1000), e = $('#time'); e.hidden = false;
+  const c = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`, hm = `${end.getHours()}:${String(end.getMinutes()).padStart(2, '0')}`;
+  const h = S.ph === 'final' ? c(t('整場共玩'), t('{0} 分鐘', mins(S.el || 0))) : (S.el === null ? c(t('整場大約'), t('{0} 分鐘', mins(rest))) : c(t('已進行'), t('{0} 分鐘', Math.floor((S.el + go) / 60))) + c(t('全部還要約'), t('{0} 分鐘', mins(rest)))) + c(t(S.el === null ? '現在開始，結束約' : '預計結束'), hm);
+  if (e.innerHTML !== h) e.innerHTML = h;
+  const g = $('#gl'); if (g) { const x = Math.max(0, S.gl - run); g.textContent = x < 60 ? t('這關還要不到 1 分鐘') : t('這關還要約 {0} 分鐘', mins(x)); }
+}
+setInterval(times, 1000);
+const st = (z, sub = '', tm = '') => `<div class="st"><h1 class="kai">${z}</h1>${sub ? `<p>${sub}</p>` : ''}${S.gl === null ? '' : '<p class="gl" id="gl"></p>'}${tm ? '<div class="tm kai" id="tm"></div>' : ''}</div>`;
 const clock = (n) => (n >= 60 ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` : String(n));
-const games = () => { const nx = ORDER.find((g) => !S.played.includes(g)); return ORDER.map((g) => B('game', S.played.includes(g) ? t('再玩 {0}', gn(g)) : gn(g), g === nx ? 'g' : 's', { g })).join(''); };
+const ab = (g) => `<small>${t('約 {0} 分鐘', S.est[g])}</small>`;
+const games = () => { const nx = ORDER.find((g) => !S.played.includes(g)); return ORDER.map((g) => B('game', S.played.includes(g) ? t('再玩 {0}', gn(g)) + ab(g) : gn(g) + ab(g), g === nx ? 'g' : 's', { g })).join(''); };
 const danger = () => `<div class="rw">${B('redo', t('重新開始這關'), 'o', {}, true)}${B('stop', t('停止'), 'r', {}, true)}</div>`;
 const VIEW = {
   lobby: () => st(t('等大家加入'), t('{0} 人加入', S.n)) + `<div class="rw">${B('cfg', t('自動平均'), S.mode === 'auto' ? 'y' : 's', { mode: 'auto' })}${B('cfg', t('自己選隊'), S.mode === 'pick' ? 'y' : 's', { mode: 'pick' })}</div><div class="rw">${B('cfg', '－', 's', { count: Math.max(0, S.count === 3 ? 0 : Math.max(3, (S.count || S.auto) - 1)) })}<div class="num">${S.count ? t('{0} 隊', S.count) : t('自動 {0}', S.auto)}</div>${B('cfg', '＋', 's', { count: Math.min(10, (S.count || S.auto) + 1) })}</div>` + B('split', S.n ? t('{0} 人到齊，分隊！', S.n) : t('先用電腦玩家試玩'), 'g big'),
@@ -36,7 +47,7 @@ function draw() {
   // 時間單獨更新，按鈕不重建，手指按著時才不會漏掉
   if (h !== last) { last = h; const y = app.scrollTop; app.innerHTML = h; app.scrollTop = y; }
   const tm = $('#tm'); if (tm) tm.textContent = S.rs ? S.rs : clock(S.left || 0);
-  document.querySelectorAll('[data-l]').forEach((b) => b.classList.toggle('on', b.dataset.l === LANG.cur));
+  document.querySelectorAll('[data-l]').forEach((b) => b.classList.toggle('on', b.dataset.l === LANG.cur)); times();
 }
 document.addEventListener('click', (e) => {
   const l = e.target.closest('[data-l]'); if (l) { setLang(l.dataset.l); staticText(); if (S) draw(); return; }
