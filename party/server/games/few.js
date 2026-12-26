@@ -1,17 +1,18 @@
 'use strict';
 /* 少數派贏：全隊討論後押一邊，選到較少隊伍的那邊得分。 */
 const QN = 6, VOTE = 20, SHOW = 8;
+const PRAC = ['現在肚子餓嗎？', '好餓', '還好', 'Are you hungry right now?', 'Starving', 'I am fine'];
 class Few {
-  constructor(room) {
+  constructor(room, prac) {
     this.room = room; this.name = 'few';
     const bank = room.questions.slice();
     for (let i = bank.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bank[i], bank[j]] = [bank[j], bank[i]]; }
-    this.qs = bank.slice(0, QN); this.total = this.qs.length;
+    this.vt = prac ? 14 : VOTE; this.qs = prac ? [PRAC] : bank.slice(0, QN); this.total = this.qs.length;
     this.n = -1; this.score = {}; for (const t of room.liveTeams()) this.score[t] = 0;
     this.nextQ();
   }
   nextQ() {
-    this.n++; this.st = 'vote'; this.left = VOTE; this.votes = new Map(); this.res = null; this.grace = null;
+    this.n++; this.st = 'vote'; this.left = this.vt; this.votes = new Map(); this.res = null; this.grace = null;
     this.botAt = new Map(); this.room.push('q');
   }
   input(p, m) {
@@ -24,7 +25,7 @@ class Few {
       for (const p of this.room.players.values()) {
         if (!p.auto || this.votes.has(p.id)) continue;
         let at = this.botAt.get(p.id);
-        if (at === undefined) { at = VOTE - 2 - Math.random() * 11; this.botAt.set(p.id, at); }
+        if (at === undefined) { at = this.vt - 2 - Math.random() * (this.vt - 6); this.botAt.set(p.id, at); }
         if (this.left <= at) {
           // 電腦隊友會參考隊上真人的意見
           const mate = this.room.members(p.team).filter((q) => !q.auto && this.votes.has(q.id));
@@ -34,7 +35,7 @@ class Few {
       }
       const humans = [...this.room.players.values()].filter((p) => !p.auto);
       const all = [...this.room.players.values()].every((p) => this.votes.has(p.id));
-      if (all && humans.length && this.grace === null && VOTE - this.left > 6) { this.grace = 3; this.left = Math.min(this.left, 3); this.room.push('q'); }
+      if (all && humans.length && this.grace === null && this.vt - this.left > 6) { this.grace = 3; this.left = Math.min(this.left, 3); this.room.push('q'); }
       if (this.left <= 0) this.reveal();
     } else if (this.left <= 0) {
       if (this.n + 1 >= this.total) return true;

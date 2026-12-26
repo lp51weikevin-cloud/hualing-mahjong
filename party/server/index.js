@@ -5,7 +5,7 @@ const { WebSocketServer } = require('ws');
 const { Hub } = require('./room.js');
 const PUBLIC = path.join(__dirname, '..', 'public'), PORT = Number(process.env.PORT || 3100);
 const hub = new Hub();
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const PAGES = { '/': 'index.html', '/screen': 'screen.html', '/p': 'play.html' };
 const cache = new Map();
 function file(rel) {
@@ -22,6 +22,11 @@ const server = http.createServer((req, res) => {
   const f = file(PAGES[u.length > 1 ? u.replace(/\/$/, '') : u] || u.slice(1));
   if (!f) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('找不到頁面'); }
   const h = { 'Content-Type': f.type, 'Cache-Control': f.live ? 'no-cache' : 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' };
+  if (f.type === 'video/mp4') { // iPad 的 Safari 要能分段讀影片
+    h['Accept-Ranges'] = 'bytes'; const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''), n = f.data.length;
+    if (r && (r[1] || r[2])) { const a = r[1] ? Number(r[1]) : Math.max(0, n - Number(r[2])), b = r[1] && r[2] ? Math.min(Number(r[2]), n - 1) : n - 1; if (a > b || a >= n) { res.writeHead(416, { 'Content-Range': `bytes */${n}` }); return res.end(); } h['Content-Range'] = `bytes ${a}-${b}/${n}`; h['Content-Length'] = b - a + 1; res.writeHead(206, h); return res.end(req.method === 'HEAD' ? undefined : f.data.subarray(a, b + 1)); }
+    h['Content-Length'] = n; res.writeHead(200, h); return res.end(req.method === 'HEAD' ? undefined : f.data);
+  }
   if (f.gz && /gzip/.test(req.headers['accept-encoding'] || '')) { h['Content-Encoding'] = 'gzip'; res.writeHead(200, h); res.end(f.gz); } else { res.writeHead(200, h); res.end(f.data); }
 });
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16384, perMessageDeflate: false });

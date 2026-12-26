@@ -14,18 +14,19 @@ function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stag
 function onMsg(m) {
   if (m.t === 'hosted') { const o = store.get('party-host') || {}; store.set('party-host', { code: m.code, token: m.token, at: Date.now() }); if (o.code !== m.code) { const q = store.get('party-qs'); if (q) H('qs', q); } if (location.search) history.replaceState(0, '', '/screen'); return; }
   if (m.t === 'err') { alert(t(m.msg)); return; }
-  if (m.t === 'full') { const old = S; S = m; if (m.g) G = m.g; $('#paused').hidden = !m.pause; $('#bPause').textContent = t(m.pause ? '繼續' : '暫停'); $('#bPause').hidden = !['play', 'count'].includes(m.ph); $('#bSkip').hidden = m.ph !== 'play'; $('#lost').hidden = true; render(old); return; }
+  if (m.t === 'full') { const old = S; S = m; if (m.g) G = m.g; $('#paused').hidden = !m.pause; $('#bPause').textContent = t(m.pause ? '繼續' : '暫停'); $('#bPause').hidden = !['play', 'count'].includes(m.ph); $('#bSkip').hidden = m.ph !== 'play'; $('#bSkip').textContent = t(m.prac ? '結束試玩' : '跳過這關'); $('#lost').hidden = true; render(old); return; }
   if (m.t === 'g' && S && S.ph === 'play') { G = m.g; if (cur && cur.up) cur.up(G); }
 }
-const tune = () => S && Snd.music(S.ph === 'play' ? (S.game === 'nian' ? 'boss' : S.game === 'few' ? 'lobby' : 'play') : ['lobby', 'teams', 'intro'].includes(S.ph) ? 'lobby' : null);
+const tune = () => S && Snd.music(S.ph === 'play' ? (S.game === 'nian' ? 'boss' : S.game === 'few' ? 'lobby' : 'play') : ['lobby', 'teams', 'ready'].includes(S.ph) ? 'lobby' : null);
 function render(old) {
-  const k = [S.code, S.ph, S.game, S.ph === 'count' ? S.cd : '', S.ph === 'result' ? S.played.length : ''].join();
+  if (S.ph !== 'intro') { TutScene.stop(); Film.stop(); }
+  const k = [S.code, S.ph, S.prac, S.game, S.ph === 'count' ? S.cd : '', S.ph === 'result' ? S.played.length : ''].join();
   if (S.ph === 'lobby' && old && old.ph === 'lobby' && S.players.length > old.players.length) Snd.join();
   if (k !== key) {
-    key = k; fx.textContent = ''; stage.className = S.game === 'nian' && ['intro', 'count', 'play'].includes(S.ph) ? 'boss' : ''; view.innerHTML = '';
-    cur = ({ lobby, teams, intro, count, play, result, final })[S.ph](); tune();
+    key = k; fx.textContent = ''; stage.className = S.game === 'nian' && ['intro', 'ready', 'official', 'count', 'play'].includes(S.ph) ? 'boss' : ''; view.innerHTML = '';
+    cur = ({ lobby, teams, intro, ready, official, count, play, result, final })[S.ph](); tune();
   }
-  if (cur && cur.sync) cur.sync(old); if (S.ph === 'play' && G && cur.up) cur.up(G, S.ev);
+  if (S.ph === 'play' && S.prac && !$('.prac')) view.insertAdjacentHTML('beforeend', ribbon()); if (cur && cur.sync) cur.sync(old); if (S.ph === 'play' && G && cur.up) cur.up(G, S.ev);
 }
 // ---------- 等待室 ----------
 function lobby() {
@@ -59,13 +60,18 @@ const gameBtns = () => { const nx = ORDER.find((g) => !S.played.includes(g)); re
 const bindG = () => view.querySelectorAll('[data-game]').forEach((b) => { b.onclick = () => H('game', { g: b.dataset.game }); });
 function teams() {
   const ts = live(); view.innerHTML = `<div class="kai t h1">${bi('找到你的隊友！')}</div><div class="sub">${bi('看手機上的隊名和顏色，跟隊友坐在一起')}</div><div class="grid ${ts.length <= 3 ? 'few-t' : ''}">${ts.map((t0, i) => `<div class="tc" style="--c:${TEAMS[t0][1]};animation-delay:${i * 0.09}s"><h3>${tb(t0)}</h3><div class="m">${mem(t0).map((p) => `<div class="${p.bot ? 'bot' : ''}"><img src="${spr(p.animal, 'idle')}" alt="">${esc(p.name)}</div>`).join('')}</div></div>`).join('')}</div><div class="foot"><button class="btn s" data-h="split">${t('重新分隊')}</button>${gameBtns()}</div>`;
-  bindG(); Snd.good(); const r0 = JSON.stringify(S.roster); return { sync() { if (JSON.stringify(S.roster) !== r0) { key = ''; view.innerHTML = ''; cur = teams(); key = [S.code, S.ph, S.game, '', ''].join(); } } };
+  bindG(); Film.preload(ORDER.find((g) => !S.played.includes(g)) || 'few'); Snd.good(); const r0 = JSON.stringify(S.roster); return { sync() { if (JSON.stringify(S.roster) !== r0) { key = ''; view.innerHTML = ''; cur = teams(); key = [S.code, S.ph, S.game, '', ''].join(); } } };
 }
-function intro() {
-  const g = GAME[S.game], A = { few: ['sheep_idle,cat_idle', 'panda_cheer,pig_cheer', 'frog_cheer,elephant_cheer'], dragon: ['bear_back,fox_ride', 'bear_idle,rabbit_idle', 'pig_ko,penguin_ko'], nian: ['frog_cheer,cat_cheer', 'elephant_idle,bear_cheer', 'sheep_ko,panda_cheer'] }[S.game];
-  view.innerHTML = `<div class="kai t h1">${bi(g.name)}</div><div class="sub">${bi(g.sub)}</div><div class="tm">${t(g.time)}${LANG.cur === 'both' ? ' · ' + EN[g.time] : ''}</div>${g.steps.map((s, i) => `<div class="step" style="left:${120 + i * 570}px;animation-delay:${i * 0.15}s"><div class="p">${A[i].split(',').map((x) => `<img src="/assets/sp/${x}.webp${V}" alt="">`).join('')}</div><h3 class="kai">${bi(s[0])}</h3><p>${bi(s[1])}</p></div>`).join('')}<div class="foot" style="bottom:70px"><button class="btn g" data-h="go" style="font-size:56px;padding:22px 90px">${t('大家準備好，開始！')}</button></div>`; return {};
+function intro() { // 動畫說明
+  TutScene.stop(); const g = GAME[S.game]; let at = -1;
+  view.innerHTML = `<div class="kai t h1">${bi(g.name)}</div><div class="pill" style="left:44px;top:34px;padding:8px 28px;font-size:36px">${t('玩法說明')} <span id="sn"></span></div><div id="scene"></div><div class="mock"><div id="mk"></div></div><div class="cap"><div id="cp"></div><div class="dots"></div></div><div class="foot tut"><button class="btn s" id="pv">${t('上一步')}</button><button class="btn s" id="nx">${t('下一步')}</button><button class="btn g" data-h="try">${t('直接試玩')}</button><button class="btn s" data-h="go">${t('跳過說明，正式開始')}</button></div>`;
+  $('#pv').onclick = () => H('step', { d: -1 }); $('#nx').onclick = () => (S.step + 1 >= S.steps ? H('try') : H('step', { d: 1 }));
+  return { sync() { if (S.ev === 'step' || at !== S.step) { at = S.step; const x = TUT[S.game][at]; $('#sn').textContent = `${at + 1} / ${S.steps}`; $('#cp').innerHTML = bi(x[1]); $('#mk').innerHTML = demo(x[0]); $('.dots').innerHTML = TUT[S.game].map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join(''); fx.textContent = ''; TutScene.stop(); if (!Film.play($('#scene'), S.game, at)) TutScene.play($('#scene'), S.game, at); } } };
 }
-function count() { view.innerHTML = `<div id="cd" class="kai t"><span>${S.cd > 0 ? S.cd : bi('開始！')}</span></div>`; if (!S.cd) $('#cd').style.fontSize = '300px'; if (S.cd) Snd.beat(3 - S.cd); else Snd.gong(); return {}; }
+function ready() { Snd.good(); const a = ['sheep', 'cat', 'panda', 'fox', 'pig', 'penguin', 'rabbit', 'frog']; view.innerHTML = `<div class="kai t h1" style="font-size:96px">${bi('試玩結束，都學會了嗎？')}</div><div class="rdy">${a.map((x, i) => `<img src="${spr(x, i % 2 ? 'idle' : 'cheer')}" alt="" style="animation-delay:-${i * 0.13}s">`).join('')}</div><div class="cap" style="top:690px"><div>${bi('接下來是正式比賽，會計分！')}</div></div><div class="foot" style="bottom:60px"><button class="btn s" data-h="tut">${t('再看一次說明')}</button><button class="btn s" data-h="try">${t('再試玩一次')}</button><button class="btn g" data-h="go" style="font-size:56px;padding:22px 80px">${t('正式開始！')}</button></div>`; return {}; }
+function official() { view.innerHTML = `<div class="rays"></div><div class="off kai t">${bi('正式比賽開始！')}</div><div class="off2">${bi(GAME[S.game].name)}</div><div class="off3">${bi('現在開始計分！')}</div>`; Snd.win(); confetti(140); return {}; }
+function count() { const w = S.prac ? '試玩開始！' : '開始！'; view.innerHTML = `${S.prac ? ribbon() : ''}<div id="cd" class="kai t"><span>${S.cd > 0 ? S.cd : bi(w)}</span></div>`; if (!S.cd) $('#cd').style.fontSize = '260px'; if (S.cd) Snd.beat(3 - S.cd); else Snd.gong(); return {}; }
+const ribbon = () => `<div class="prac">${t('試玩中，不計分')}${LANG.cur === 'both' ? ' · ' + EN['試玩中，不計分'] : ''}</div>`;
 const clock = (s) => { const n = Math.ceil(s); return n >= 60 ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` : String(n); };
 let lastSec = -1; const tickSec = (l, hot) => { const n = Math.ceil(l), c = $('.clock'); if (c && n !== lastSec) { lastSec = n; c.textContent = clock(l); c.classList.toggle('hot', n <= hot); if (n <= hot && n > 0) Snd.tick(); } };
 const play = () => ({ few: fewV, dragon: dragonV, nian: nianV })[S.game]();
@@ -77,7 +83,7 @@ function fewV() {
     if (k !== kk) {
       k = kk; lastSec = -1; const wl = (s) => [...s].reduce((a, c) => a + (c.charCodeAt(0) < 256 ? 0.55 : 1), 0), q3 = [0, 1, 2].map((i) => qa(g.q, i)), e3 = [0, 1, 2].map((i) => (LANG.cur === 'both' && g.q[i + 3] ? `<span class="en">${esc(g.q[i + 3])}</span>` : '')), L = wl(q3[0]), fs = L > 24 ? 52 : L > 17 ? 64 : 80, f2 = (s) => Math.min(110, Math.floor(820 / Math.max(1, wl(s))));
       view.innerHTML = `<div class="kai t h1" style="font-size:78px;top:12px">${bi(g.st === 'vote' ? '選人少的那邊！' : '開票！')}</div><div class="pill" style="left:44px;top:34px;padding:8px 28px;font-size:42px">${t('第 {0} 題 / {1}', g.n, g.total)}</div>${g.st === 'vote' ? '<div class="pill kai clock"></div>' : ''}<div id="q" style="font-size:${fs}px"><div>${esc(q3[0])}${e3[0]}</div></div><div class="side a" id="sa"><h2 class="kai" style="font-size:${f2(q3[1])}px">${esc(q3[1])}${e3[1]}</h2><p></p><div class="gs"></div></div><div class="side b" id="sb"><h2 class="kai" style="font-size:${f2(q3[2])}px">${esc(q3[2])}${e3[2]}</h2><p></p><div class="gs"></div></div><div class="vs"></div>${g.st === 'vote' ? `<div id="chips" class="${live().length <= 5 ? 'lg' : ''}">${live().map((i) => `<div class="chip" data-t="${i}" style="--c:${TEAMS[i][1]}"><div class="z">${mem(i).slice(0, 6).map((p) => `<img src="${spr(p.animal, 'idle')}" alt="">`).join('')}</div><i>${tb(i)}</i><span></span></div>`).join('')}</div>` : ''}`;
-      if (g.st === 'show') this.show(g); else Snd.good();
+      if (g.st === 'show') this.show(g); else Snd.good(); if (S.prac) view.insertAdjacentHTML('beforeend', ribbon());
     }
     if (g.st === 'vote') { tickSec(g.left, 5); view.querySelectorAll('.chip').forEach((c) => { const v = g.voted[c.dataset.t]; $('span', c).textContent = v[0] >= v[1] ? t('好了') : `${v[0]}/${v[1]}`; c.classList.toggle('ok', v[0] >= v[1]); }); }
   }, show(g) {
@@ -114,7 +120,7 @@ function nianV() {
   return { up(g) {
     if (!over) tickSec(g.left, 10); beast.style.transform = `translateX(${g.bx * U}px)`; if (hurtT && performance.now() - hurtT > 420 && !over) { beast.classList.remove('hurt'); hurtT = 0; }
     $('#hp i').style.width = (g.hp / g.max * 100) + '%'; $('#hpt').textContent = `${t('第 {0} 階段', g.ph)}　${g.hp.toLocaleString()} / ${g.max.toLocaleString()}`;
-    const w = g.ph > 1 ? g.weak : '', tipk = w + g.ph + (g.left <= 30); if (wk !== tipk) { wk = tipk; glow.hidden = !w; if (w) { glow.style.left = 273 + WK[w][0] * U + 'px'; glow.style.top = WK[w][1] + 'px'; } $('#tip').innerHTML = (w ? `<div style="color:#ffe14a">${bi('弱點在{0}！傷害兩倍', g.weakN)}</div>` : `<div>${bi('先練習裝填和瞄準')}</div>`) + (g.left <= 30 ? `<div style="color:#ffe14a">${bi('最後 30 秒，傷害加倍！')}</div>` : `<div>${bi('裝滿 10 發再點火最痛')}</div>`); }
+    const w = g.ph > 1 ? g.weak : '', tipk = w + g.ph + (g.left <= 30 && !S.prac); if (wk !== tipk) { wk = tipk; glow.hidden = !w; if (w) { glow.style.left = 273 + WK[w][0] * U + 'px'; glow.style.top = WK[w][1] + 'px'; } $('#tip').innerHTML = (w ? `<div style="color:#ffe14a">${bi('弱點在{0}！傷害兩倍', g.weakN)}</div>` : `<div>${bi('先練習裝填和瞄準')}</div>`) + (g.left <= 30 && !S.prac ? `<div style="color:#ffe14a">${bi('最後 30 秒，傷害加倍！')}</div>` : `<div>${bi('裝滿 10 發再點火最痛')}</div>`); }
     if (g.ph !== ph) { if (ph) { Snd.roar(); big(g.ph === 3 ? '年獸暴走了！' : '弱點出現了！', 1600); } ph = g.ph; }
     if (!!g.atk !== atk) { atk = !!g.atk; beast.classList.toggle('rage', atk); if (atk) Snd.roar(); }
     for (const t in g.s) { const e = ct[t]; if (!e) continue; const [am, aim, sh, stun, dmg] = g.s[t], p = prev[t] || {}; const wr = g.atk && g.atk.teams.includes(Number(t)); if (p.am !== am) { const box = $('.am', e); [...box.children].forEach((x, i) => x.classList.toggle('on', i < am)); box.classList.toggle('full', am >= 10); } e.classList.toggle('sh', !!sh); e.classList.toggle('warn', !!wr && !over); if (p.stun !== stun) { e.classList.toggle('stun', !!stun); e.querySelectorAll('.mb').forEach((im) => { im.src = spr(mem(t)[im.dataset.i].animal, stun ? 'ko' : 'idle'); }); } const cx = pos[t][0], ang = Math.max(-26, Math.min(26, (960 + aim * U - cx) / 34)); $('.cn', e).style.transform = `rotate(${ang * 0.5}deg)`; const ring = view.querySelector(`.ring[data-r="${t}"]`); ring.style.left = 960 + aim * U + 'px'; ring.style.top = (w ? 150 + WK[w][1] : 560) + 'px'; prev[t] = { am, stun, dmg }; }
@@ -133,7 +139,7 @@ function confetti(n, x0 = 0, w = 1920) { const C = ['#ffd23c', '#ff6a55', '#fff'
 function result() {
   const r = S.result, n = r.rows.length, rh = Math.min(n <= 5 ? 128 : 96, (r.awards.length ? 660 : 720) / n - 9); const title = r.game === 'nian' ? bi(r.win ? '年獸被打倒了！' : '年獸跑掉了，下次再戰') : bi('{0} 成績', GAME[r.game].name);
   view.innerHTML = `<div class="kai t h1">${title}</div><div class="sub">${bi(r.mul > 1 ? '這一關分數加倍' : '名次換成積分，累計到總冠軍')}</div><div class="rows" style="--rh:${rh}px">${r.rows.map((x, i) => `<div class="row" style="--c:${TEAMS[x.t][1]};animation-delay:${(n - i) * 0.12}s"><span class="n kai">${x.rank}</span>${tag(x.t)}<span class="an">${mem(x.t).map((p) => `<img src="${spr(p.animal, x.rank <= 3 ? 'cheer' : 'idle')}" alt="">`).join('')}</span><span class="l">${esc(lab(x.label))}</span><span class="p">+${x.pt}</span></div>`).join('')}</div>${r.awards.length ? `<div class="aw">${r.awards.map(([k, b, u]) => `<div>${t(k)}${LANG.cur === 'both' ? ' ' + EN[k] : ''} <b>${esc(b.name)}</b> ${b.v} ${t(u)}</div>`).join('')}</div>` : ''}<div class="foot">${gameBtns()}<button class="btn ${S.played.length && ORDER.every((g) => S.played.includes(g)) ? 'g' : 's'}" data-h="final">${t('公布總冠軍')}</button></div>`;
-  bindG(); Snd.win(); confetti(90); return {};
+  bindG(); { const nx = ORDER.find((g) => !S.played.includes(g)); if (nx) Film.preload(nx); } Snd.win(); confetti(90); return {};
 }
 function final() {
   const rk = S.rank, one = rk.filter((x) => x.rank === 1), top = rk.slice(0, 3), P3 = [[740, 330], [250, 250], [1230, 190]];
@@ -141,7 +147,7 @@ function final() {
   Snd.win(); confetti(260); const iv = setInterval(() => { if (S.ph !== 'final') clearInterval(iv); else confetti(60); }, 3500); return {};
 }
 // ---------- 操作 ----------
-document.addEventListener('click', (e) => { Snd.start(); tune(); keepAwake(); const b = e.target.closest('[data-h]'); if (!b) return; const a = b.dataset.h; if (a === 'skip' && !confirm(t('跳過這一關，直接結算？'))) return; if (a === 'split2') { H('lobby'); setTimeout(() => H('split'), 150); return; } H(a); });
+document.addEventListener('click', (e) => { Snd.start(); tune(); keepAwake(); const b = e.target.closest('[data-h]'); if (!b) return; const a = b.dataset.h; if (a === 'skip' && !(S && S.prac) && !confirm(t('跳過這一關，直接結算？'))) return; if (a === 'split2') { H('lobby'); setTimeout(() => H('split'), 150); return; } H(a); });
 $('#bSnd').onclick = () => { $('#bSnd').textContent = t(Snd.toggle() ? '聲音：開' : '聲音：關'); };
 const LN = { both: '中英並列', zh: '中文', en: 'English' }, NX = { both: 'zh', zh: 'en', en: 'both' };
 function chrome() { stage.dataset.lang = LANG.cur; staticText(); $('#bLang').textContent = LN[LANG.cur]; $('#bSnd').textContent = t(Snd.on ? '聲音：開' : '聲音：關'); $('#bPause').textContent = t(S && S.pause ? '繼續' : '暫停'); document.documentElement.lang = LANG.cur === 'en' ? 'en' : 'zh-Hant'; }

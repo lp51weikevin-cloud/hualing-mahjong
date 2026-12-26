@@ -22,17 +22,17 @@ function form() {
 }
 const zoo = (a) => `<div class="an">${ANIMALS.map(([k, n]) => `<button data-a="${k}" class="${k === a ? 'on' : ''}"><img src="${spr(k, 'idle')}" alt="">${t(n)}</button>`).join('')}</div>`;
 const bindZoo = (f) => app.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => { app.querySelectorAll('[data-a]').forEach((x) => x.classList.toggle('on', x === b)); f(b.dataset.a); }; });
-const bar = (x) => `<div class="team" style="--c:${TEAMS[me.team][1]}">${t(TEAMS[me.team][0])}　${x}</div>`;
+const bar = (x) => `<div class="team" style="--c:${TEAMS[me.team][1]}">${S && S.prac && ['count', 'play'].includes(S.ph) ? `<em>${t('試玩')}</em>` : ''}${t(TEAMS[me.team][0])}　${x}</div>`;
 const mates = () => `<div class="mates">${me.mates.slice(0, 7).map((p) => `<div class="${p.id === me.id ? 'me2' : ''}"><img src="${spr(p.animal, 'idle')}" alt="">${esc(p.name)}</div>`).join('')}</div>`;
 function draw() {
-  if (!me) return; const g = S.g, k = [S.ph, S.ph === 'lobby' ? S.mode : '', S.game, me.team, me.mates.map((x) => x.id + x.animal).join(), S.pause, S.ph === 'count' ? S.cd : '', g ? (S.game === 'few' ? g.n + g.st : S.game === 'nian' ? g.role + g.stun + (g.over || 0) : g.fin ? 'f' : '') : ''].join('|');
+  if (!me) return; const g = S.g, k = [S.ph, S.ph === 'lobby' ? S.mode : '', S.game, me.team, me.mates.map((x) => x.id + x.animal).join(), S.pause, S.prac, S.ph === 'intro' ? S.step : '', S.ph === 'count' ? S.cd : '', g ? (S.game === 'few' ? g.n + g.st : S.game === 'nian' ? g.role + g.stun + (g.over || 0) : g.fin ? 'f' : '') : ''].join('|');
   if (k !== vkey) { if (view && view.off) view.off(); vkey = k; app.className = ''; app.style.background = ''; view = build() || {}; if (view.up) view.up(S.g || S); fit(); } else if (view.up) view.up(S.g || S);
 }
 // 英文字比較長，大字放不下時自動縮小
 function fit() { app.querySelectorAll('h1,.num,.hold b').forEach((e) => { e.style.whiteSpace = 'nowrap'; const max = e.closest('.c') ? e.closest('.c').clientWidth * 0.84 : app.clientWidth - 32; const r = document.createRange(); r.selectNodeContents(e); const w = r.getBoundingClientRect().width; if (w > max) e.style.fontSize = Math.floor(parseFloat(getComputedStyle(e).fontSize) * max / w) + 'px'; }); }
 function build() {
   if (S.pause) { app.innerHTML = `${bar(esc(me.name))}<div class="grow"><h1 class="kai">${t('暫停中')}</h1><p class="s">${t('等主持人繼續')}</p></div>`; return; }
-  return ({ lobby, teams, intro, count, play, result, final })[S.ph]();
+  return ({ lobby, teams, intro, ready, official, count, play, result, final })[S.ph]();
 }
 function lobby() {
   app.className = 'scroll'; app.innerHTML = `${lsw()}<h1 class="kai" style="margin-top:6px">${t('{0}，歡迎！', esc(me.name))}</h1><img class="me" src="${spr(me.animal, 'cheer')}" alt=""><p class="s" style="margin:4px 0 8px">${t('等主持人開始，可以換動物')}</p>${zoo(me.animal)}${S.mode === 'pick' ? `<p class="s" style="margin-bottom:6px">${t('選你的隊伍')}</p><div class="tp">${TEAMS.map((x, i) => `<button data-t="${i}" style="--c:${x[1]}">${t(x[0])}<span></span></button>`).join('')}</div>` : `<p class="foot">${t('隊伍會自動分配')}</p>`}<div style="height:20px;flex:none"></div>`;
@@ -40,8 +40,10 @@ function lobby() {
   return { up() { app.querySelectorAll('[data-t]').forEach((b) => { b.classList.toggle('on', Number(b.dataset.t) === S.want); $('span', b).textContent = S.cnt && S.cnt[b.dataset.t] ? `　${t('{0} 人', S.cnt[b.dataset.t])}` : ''; }); } };
 }
 function teams() { buzz(80); app.style.background = `linear-gradient(${TEAMS[me.team][1]},#3a0a0d)`; app.innerHTML = `<div class="grow"><p class="s">${t('你是')}</p><h1 class="kai" style="font-size:clamp(58px,19vw,86px)">${t(TEAMS[me.team][0])}</h1><img class="me" src="${spr(me.animal, 'cheer')}" alt=""><p class="s">${t('你的隊友')}</p>${mates()}<p class="s">${t('快去找他們，坐在一起！')}</p></div>`; }
-function intro() { const g = GAME[S.game]; app.innerHTML = `${bar(esc(me.name))}<div class="grow"><h1 class="kai">${t(g.name)}</h1>${g.steps.map((s) => `<div style="background:#fff6df;color:#5a1010;border-radius:22px;padding:10px 16px;width:100%;max-width:440px"><h2 class="kai" style="color:#b01a12">${t(s[0])}</h2><p class="s">${t(s[1])}</p></div>`).join('')}</div><p class="foot">${t('等主持人按開始')}</p>`; }
-function count() { app.innerHTML = `${bar(esc(me.name))}<div class="grow"><div class="num kai" style="font-size:${S.cd ? 46 : 24}vw">${S.cd || t('開始！')}</div></div>`; }
+function intro() { const x = TUT[S.game][S.step]; app.innerHTML = `${bar(esc(me.name))}<p class="s" style="margin-top:8px">${t('玩法說明')} ${S.step + 1} / ${S.steps}</p><div class="pm">${demo(x[0])}</div><h2 style="min-height:3.6em;display:grid;place-items:center">${t(x[1])}</h2><p class="foot">${t('看大螢幕的說明')}</p>`; const m = $('.pm'); m.style.setProperty('--ds', Math.min(1, m.clientHeight / 490, m.clientWidth / 310)); }
+function ready() { buzz(60); app.innerHTML = `${bar(esc(me.name))}<div class="grow"><h1 class="kai">${t('準備正式比賽')}</h1><img class="me" src="${spr(me.animal, 'cheer')}" alt=""><h2>${t('接下來是正式比賽，會計分！')}</h2><p class="s">${t('還有問題嗎？趕快問隊友')}</p></div><p class="foot">${t('等主持人按開始')}</p>`; }
+function official() { buzz([100, 60, 100, 60, 250]); app.className = 'gold'; app.innerHTML = `${bar(esc(me.name))}<div class="grow"><h1 class="kai" style="font-size:12vw">${t('正式比賽開始！')}</h1><img class="me" src="${spr(me.animal, 'cheer')}" alt=""><h2>${t('現在開始計分！')}</h2></div>`; }
+function count() { app.innerHTML = `${bar(esc(me.name))}<div class="grow"><div class="num kai" style="font-size:${S.cd ? 46 : 24}vw">${S.cd || t(S.prac ? '試玩開始！' : '開始！')}</div>${S.prac ? `<p class="s">${t('這次不計分，大膽試！')}</p>` : ''}</div>`; }
 const play = () => (S.g ? ({ few, dragon, nian })[S.game]() : (app.innerHTML = `<div class="grow"><h2>${t('準備中…')}</h2></div>`, {}));
 // 按住類的按鈕：手指離開、滑出、來電中斷都算放開
 function holdBtn(el, dn, up) { let id = null; const end = (e) => { if (id === null || (e && e.pointerId !== undefined && e.pointerId !== id)) return; id = null; el.classList.remove('dn'); up(); }; el.onpointerdown = (e) => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { el.setPointerCapture(id); } catch (x) { /* 舊瀏覽器 */ } el.classList.add('dn'); dn(); }; el.onpointerup = end; el.onpointercancel = end; el.onlostpointercapture = end; const b = () => end(); addEventListener('blur', b); document.addEventListener('visibilitychange', b); return () => { removeEventListener('blur', b); document.removeEventListener('visibilitychange', b); end(); }; }

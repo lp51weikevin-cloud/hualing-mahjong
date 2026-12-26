@@ -3,8 +3,8 @@
 const TIME = 90, SPEED = 2.55, BACK = 10, GRACE = 0.45, LATE = 1.1;
 const rnd = (a, b) => a + Math.random() * (b - a);
 class Dragon {
-  constructor(room) {
-    this.room = room; this.name = 'dragon'; this.left = TIME; this.t = 0; this.hold = new Set();
+  constructor(room, prac) {
+    this.room = room; this.name = 'dragon'; this.left = prac ? 25 : TIME; this.t = 0; this.hold = new Set();
     this.d = {}; for (const t of room.liveTeams()) this.d[t] = { pos: 0, fin: 0, stun: 0, caught: 0, hit: 0 };
     this.fins = 0; this.lookNo = 0; this.pend = new Map(); this.go();
   }
