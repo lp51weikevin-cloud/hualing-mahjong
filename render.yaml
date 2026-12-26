@@ -7,3 +7,12 @@ services:
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/health
+  - type: web
+    name: fluffy-party
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: party
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health

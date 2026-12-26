@@ -1,0 +1,12 @@
+{
+  "name": "fluffy-party",
+  "version": "1.0.0",
+  "description": "絨毛運動會 — 手機當遙控器、投影機當大螢幕的小隊合作派對遊戲",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node test/flow.test.js && node test/games.test.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}

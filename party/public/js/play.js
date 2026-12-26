@@ -1,0 +1,99 @@
+'use strict';
+const app = $('#app'), code = (new URLSearchParams(location.search).get('r') || '').toUpperCase().slice(0, 4);
+const skey = 'party-' + code; let me = null, S = null, view = null, vkey = '', joined = false, pick = store.get('party-me') || {}, waitJoin = false;
+if (!ANIMALS.some((a) => a[0] === pick.animal)) pick.animal = ANIMALS[Math.floor(Math.random() * 10)][0];
+const net = new Net(() => { const s = store.get(skey); if (s && s.token) net.send({ t: 'join', code, token: s.token, name: pick.name, animal: pick.animal }); else if (joined || waitJoin) join(); }, onMsg, (ok) => { $('#net').hidden = ok || !joined; });
+const I = (a, o) => net.send({ t: 'i', a, ...o });
+const buzz = (p) => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* iPhone 不支援 */ } };
+function join() { net.send({ t: 'join', code, name: pick.name, animal: pick.animal, token: (store.get(skey) || {}).token }); }
+function onMsg(m) {
+  if (m.t === 'ok') { joined = true; waitJoin = false; store.set(skey, { token: m.token }); $('#net').hidden = true; keepAwake(); return; }
+  if (m.t === 'noroom') { store.set(skey, null); joined = false; return end('找不到這個派對', '房號可能打錯了，或派對已經結束。請重新掃大螢幕上的 QR Code。'); }
+  if (m.t === 'err') { waitJoin = false; const e = $('#er'); if (e) e.textContent = m.msg; return; }
+  if (m.t === 'bye') { net.stop(); store.set(skey, null); return end('已離開派對', m.why); }
+  if (m.t === 's') { if (m.me) me = m.me; S = m; draw(); }
+}
+function end(t, s) { vkey = 'end'; view = null; app.className = ''; app.innerHTML = `<div class="grow"><h1 class="kai">${esc(t)}</h1><p class="s">${esc(s)}</p><button class="b" onclick="location.href='/'">回首頁</button></div>`; }
+function form() {
+  vkey = 'form'; app.className = 'scroll'; app.innerHTML = `<h1 class="kai" style="margin-top:6px">絨毛運動會</h1><p class="s" style="margin:4px 0 10px">房號 ${esc(code)}</p><input id="nm" maxlength="8" placeholder="輸入你的名字" autocomplete="nickname" enterkeyhint="done"><p class="s" style="margin-top:12px">選一隻動物</p>${zoo(pick.animal)}<button class="b" id="jo">加入派對</button><p class="s" id="er" role="alert" style="color:#ffe08a;margin-top:12px"></p>`;
+  const i = $('#nm'); i.value = pick.name || ''; bindZoo((a) => { pick.animal = a; });
+  const go = () => { pick.name = i.value.trim(); if (!pick.name) { $('#er').textContent = '請先輸入名字'; i.focus(); return; } store.set('party-me', pick); i.blur(); waitJoin = true; $('#er').textContent = net.ok ? '加入中…' : '主機正在醒來，請等一下（最多約 1 分鐘）…'; if (net.ok) join(); }; $('#jo').onclick = go; i.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+}
+const zoo = (a) => `<div class="an">${ANIMALS.map(([k, n]) => `<button data-a="${k}" class="${k === a ? 'on' : ''}"><img src="${spr(k, 'idle')}" alt="">${n}</button>`).join('')}</div>`;
+const bindZoo = (f) => app.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => { app.querySelectorAll('[data-a]').forEach((x) => x.classList.toggle('on', x === b)); f(b.dataset.a); }; });
+const bar = (x) => `<div class="team" style="--c:${TEAMS[me.team][1]}">${TEAMS[me.team][0]}　${x}</div>`;
+const mates = () => `<div class="mates">${me.mates.slice(0, 7).map((p) => `<div class="${p.id === me.id ? 'me2' : ''}"><img src="${spr(p.animal, 'idle')}" alt="">${esc(p.name)}</div>`).join('')}</div>`;
+function draw() {
+  if (!me) return; const g = S.g, k = [S.ph, S.ph === 'lobby' ? S.mode : '', S.game, me.team, me.mates.map((x) => x.id + x.animal).join(), S.pause, S.ph === 'count' ? S.cd : '', g ? (S.game === 'few' ? g.n + g.st : S.game === 'nian' ? g.role + g.stun + (g.over || 0) : g.fin ? 'f' : '') : ''].join('|');
+  if (k !== vkey) { if (view && view.off) view.off(); vkey = k; app.className = ''; app.style.background = ''; view = build() || {}; } if (view.up) view.up(S.g || S);
+}
+function build() {
+  if (S.pause) { app.innerHTML = `${bar(esc(me.name))}<div class="grow"><h1 class="kai">暫停中</h1><p class="s">等主持人繼續</p></div>`; return; }
+  return ({ lobby, teams, intro, count, play, result, final })[S.ph]();
+}
+function lobby() {
+  app.className = 'scroll'; app.innerHTML = `<h1 class="kai" style="margin-top:6px">${esc(me.name)}，歡迎！</h1><img class="me" src="${spr(me.animal, 'cheer')}" alt=""><p class="s" style="margin:4px 0 8px">等主持人開始，可以換動物</p>${zoo(me.animal)}${S.mode === 'pick' ? `<p class="s" style="margin-bottom:6px">選你的隊伍</p><div class="tp">${TEAMS.map((t, i) => `<button data-t="${i}" style="--c:${t[1]}">${t[0]}<span></span></button>`).join('')}</div>` : '<p class="foot">隊伍會自動分配</p>'}<div style="height:20px;flex:none"></div>`;
+  bindZoo((a) => { pick.animal = a; store.set('party-me', pick); I('animal', { v: a }); $('.me').src = spr(a, 'cheer'); }); app.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => I('want', { v: Number(b.dataset.t) === S.want ? null : Number(b.dataset.t) }); });
+  return { up() { app.querySelectorAll('[data-t]').forEach((b) => { b.classList.toggle('on', Number(b.dataset.t) === S.want); $('span', b).textContent = S.cnt && S.cnt[b.dataset.t] ? `　${S.cnt[b.dataset.t]} 人` : ''; }); } };
+}
+function teams() { buzz(80); app.style.background = `linear-gradient(${TEAMS[me.team][1]},#3a0a0d)`; app.innerHTML = `<div class="grow"><p class="s">你是</p><h1 class="kai" style="font-size:clamp(58px,19vw,86px)">${TEAMS[me.team][0]}</h1><img class="me" src="${spr(me.animal, 'cheer')}" alt=""><p class="s">你的隊友</p>${mates()}<p class="s">快去找他們，坐在一起！</p></div>`; }
+function intro() { const g = GAME[S.game]; app.innerHTML = `${bar(esc(me.name))}<div class="grow"><h1 class="kai">${g.name}</h1>${g.steps.map((s) => `<div style="background:#fff6df;color:#5a1010;border-radius:22px;padding:10px 16px;width:100%;max-width:440px"><h2 class="kai" style="color:#b01a12">${s[0]}</h2><p class="s">${s[1]}</p></div>`).join('')}</div><p class="foot">等主持人按開始</p>`; }
+function count() { app.innerHTML = `${bar(esc(me.name))}<div class="grow"><div class="num kai" style="font-size:${S.cd ? 46 : 24}vw">${S.cd || '開始！'}</div></div>`; }
+const play = () => (S.g ? ({ few, dragon, nian })[S.game]() : (app.innerHTML = '<div class="grow"><h2>準備中…</h2></div>', {}));
+// 按住類的按鈕：手指離開、滑出、來電中斷都算放開
+function holdBtn(el, dn, up) { let id = null; const end = (e) => { if (id === null || (e && e.pointerId !== undefined && e.pointerId !== id)) return; id = null; el.classList.remove('dn'); up(); }; el.onpointerdown = (e) => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { el.setPointerCapture(id); } catch (x) { /* 舊瀏覽器 */ } el.classList.add('dn'); dn(); }; el.onpointerup = end; el.onpointercancel = end; el.onlostpointercapture = end; const b = () => end(); addEventListener('blur', b); document.addEventListener('visibilitychange', b); return () => { removeEventListener('blur', b); document.removeEventListener('visibilitychange', b); end(); }; }
+// ---------- 少數派 ----------
+function few() {
+  const g = S.g;
+  if (g.st === 'show') {
+    const good = g.gain >= 3, got = g.gain > 0; buzz(good ? [60, 50, 60] : 40); app.className = got ? 'gold' : 'grey'; const mine = g.ans === null ? '全隊都沒投票' : `全隊選「${esc(g.q[g.ans + 1])}」`; const t = g.win === null ? '沒有少數派' : g.win === 2 ? '平手！' : g.ans === g.win ? '少數派！' : '人太多了';
+    app.innerHTML = `${bar(`第 ${g.n} 題`)}<div class="grow"><h1 class="kai" style="font-size:16vw">${t}</h1><p class="s">${mine}<br>${esc(g.q[1])} ${g.sides[0]} 隊，${esc(g.q[2])} ${g.sides[1]} 隊</p><img class="me" src="${spr(me.animal, good ? 'cheer' : got ? 'idle' : 'ko')}" alt=""><div class="num kai">+${g.gain} 分</div>${g.uni ? '<p class="s">全隊同票 +1</p>' : ''}</div><p class="foot">本隊目前 ${g.score} 分</p>`; return;
+  }
+  buzz(40); app.innerHTML = `${bar(`第 ${g.n} / ${g.total} 題`)}<div class="num kai" id="sec"></div><p class="qq">${esc(g.q[0])}</p><div class="grow" style="margin:10px 0 6px"><button class="op a" data-v="0">${esc(g.q[1])}<span></span></button><button class="op bb" data-v="1">${esc(g.q[2])}<span></span></button></div><p class="foot" id="ft"></p>`;
+  let my = g.my, end = performance.now() + g.left * 1000; const tick = () => { const e = $('#sec'); if (e) e.textContent = Math.max(0, Math.ceil((end - performance.now()) / 1000)); }; const iv = setInterval(tick, 200);
+  const show = (c) => app.querySelectorAll('.op').forEach((b) => { const v = Number(b.dataset.v); b.classList.toggle('on', my === v); $('span', b).textContent = `${c[v]} 票${my === v ? '（含你）' : ''}`; });
+  app.querySelectorAll('.op').forEach((b) => { b.onclick = () => { my = Number(b.dataset.v); buzz(20); I('vote', { v: my }); app.querySelectorAll('.op').forEach((x) => x.classList.toggle('on', x === b)); }; });
+  return { up(x) { if (x.my !== null) my = x.my; end = performance.now() + x.left * 1000; tick(); show(x.c); const r = x.size - x.c[0] - x.c[1]; $('#ft').textContent = my === null ? '選人少的那邊才得分，跟隊友討論！' : r > 0 ? `還有 ${r} 人沒投，時間內可以改` : '全隊投完了，時間內可以改'; }, off() { clearInterval(iv); } };
+}
+// ---------- 舞龍 ----------
+function dragon() {
+  if (S.g.fin) { buzz([80, 60, 80]); app.className = 'gold'; app.innerHTML = `${bar('抵達終點')}<div class="grow"><h1 class="kai" style="font-size:18vw">第 ${S.g.fin} 名！</h1><img class="me" src="${spr(me.animal, 'cheer')}" alt=""><p class="s">幫其他隊加油，或故意喊亂他們</p></div>`; return; }
+  const idx = me.mates.findIndex((p) => p.id === me.id) + 1;
+  app.innerHTML = `${bar(`第 ${idx} 節`)}<h1 class="kai" id="hd" style="font-size:15vw;margin-top:4px"></h1><p class="s" id="sb"></p>${mates()}<div class="hold" id="h"><div class="c"><b class="kai"></b><span></span></div></div><div class="bar"><i></i></div><p class="foot" id="ft"></p>`;
+  let st = '', k = 0, red = 0, was = 0; const h = $('#h'); const off = holdBtn(h, () => I('down', { k }), () => I('up', { k, dt: Math.round(performance.now() - red) }));
+  return { off, up(g) {
+    k = g.k; if (g.st !== st) { st = g.st; const stop = st === 'look'; if (stop) { red = performance.now(); buzz(150); } app.className = stop ? 'stop' : 'go'; $('#hd').textContent = stop ? '不准動！' : '可以走！'; $('b', h).textContent = stop ? '放開' : '按住'; $('span', h).textContent = stop ? '手指離開螢幕' : '龍往前跑'; }
+    const n = g.held.reduce((a, b) => a + b, 0); $('#sb').textContent = g.hit ? '有人動了！全隊退 10 步' : st === 'look' ? '大熊正在看…' : g.chant >= 3 ? '大熊快要回頭了！' : `${n} 人按住，速度 ${Math.round(n / g.held.length * 100)}%`; if (g.hit && !was) buzz([200, 80, 200]); was = g.hit;
+    app.querySelectorAll('.mates div').forEach((e, i) => e.classList.toggle('on', !!g.held[i])); $('.bar i').style.width = g.pos + '%'; $('#ft').textContent = `已走 ${g.pos} / 100 步，剩 ${Math.ceil(g.left)} 秒`;
+  } };
+}
+// ---------- 打年獸 ----------
+const RN = { load: '裝填手', aim: '瞄準手', fire: '點火手', shield: '盾牌手' };
+function nian() {
+  const g0 = S.g; buzz(60);
+  if (g0.over) { app.className = g0.over === 1 ? 'gold' : 'grey'; app.innerHTML = `${bar('打年獸')}<div class="grow"><h1 class="kai" style="font-size:15vw">${g0.over === 1 ? '打倒年獸了！' : '年獸跑掉了'}</h1><img class="me" src="${spr(me.animal, g0.over === 1 ? 'cheer' : 'ko')}" alt=""><p class="s">本隊傷害 ${g0.dmg}</p></div>`; return; }
+  if (g0.stun) { app.className = 'stun'; buzz([200, 60, 200]); app.innerHTML = `${bar(RN[g0.role])}<h1 class="kai" style="margin-top:8px">被燒到了！</h1><p class="s">全隊一起狂點，救回砲車</p><div class="hold" id="h"><div class="c"><b class="kai">狂點</b><span></span></div></div><div class="bar"><i></i></div><p class="foot">幾秒後也會自己恢復</p>`; const h = $('#h'); h.onpointerdown = (e) => { e.preventDefault(); h.classList.add('dn'); setTimeout(() => h.classList.remove('dn'), 70); buzz(15); I('resc'); }; return { up(g) { $('span', h).textContent = `${g.resc} / 10`; $('.bar i').style.width = g.resc * 10 + '%'; } }; }
+  app.className = 'boss'; const r = g0.role, ammo = `<div class="am" style="margin:8px 0">${'<i></i>'.repeat(10)}</div>`; const hd = `${bar(RN[r])}<p class="calm" id="al" style="padding:6px"></p>`; const ft = '<p class="foot" id="ft" style="margin-top:8px"></p>'; let sp = null, off = null;
+  const amUp = (g) => { app.querySelectorAll('.am i').forEach((e, i) => e.classList.toggle('on', i < g.ammo)); const a = $('.am'); if (a) a.classList.toggle('full', g.ammo >= 10); };
+  if (r === 'load') {
+    app.innerHTML = `${hd}${ammo}<div class="zone" id="z"><p class="tx"></p><div class="arr">↑</div><div class="crk"></div></div>${ft}`; const z = $('#z'), c = $('.crk'); let y0 = null, last = 0, id = null, am = g0.ammo;
+    z.onpointerdown = (e) => { e.preventDefault(); id = e.pointerId; y0 = e.clientY; c.style.transition = 'none'; }; const fin = (e) => { if (y0 === null || e.pointerId !== id) return; const d = y0 - e.clientY; y0 = null; if (d > 36) { if (performance.now() - last > 390 && am < 10) { last = performance.now(); buzz(20); I('load'); c.style.transition = 'transform .16s ease-in'; c.style.transform = 'translateY(-110vh)'; setTimeout(() => { c.style.transition = 'none'; c.style.transform = 'translateY(240px)'; requestAnimationFrame(() => { c.style.transition = 'transform .16s ease-out'; c.style.transform = ''; }); }, 170); return; } } c.style.transition = 'transform .15s'; c.style.transform = ''; };
+    z.onpointermove = (e) => { if (y0 !== null && e.pointerId === id) c.style.transform = `translateY(${Math.min(20, e.clientY - y0)}px)`; }; z.onpointerup = fin; z.onpointercancel = fin; sp = (g) => { am = g.ammo; $('.tx').textContent = g.ammo >= 10 ? '滿了！叫隊友點火！' : `往上滑，裝鞭炮 ${g.ammo} / 10`; };
+  } else if (r === 'aim') {
+    app.innerHTML = `${hd}<div class="zone" id="z"><p class="tx"></p><img class="bst" src="${pic('nian')}" alt=""><div class="gl"></div><div class="rt"></div><div class="sl"><b></b></div></div>${ft}`; const z = $('#z'), R = 0.6; let x = Math.max(-R, Math.min(R, g0.aim)), sent = 0, w = z.clientWidth, h = z.clientHeight, dn = null, tm = null; const im = $('.bst'), PX = (w - 108) / 2 / R, unit = PX, iw = 0.8125 * unit; im.style.width = iw + 'px'; const ih = iw * 1.108, ty = Math.max(44, (h - 120 - ih) / 2); im.style.top = ty + 'px';
+    const WY = { 胸口: 0.692, 左邊爪子: 0.928, 尾巴: 0.396 }; let last = g0; const put = () => { const y = ty + ih * (last.ph > 1 ? WY[last.weakN] : 0.6); $('.rt').style.left = w / 2 + x * unit + 'px'; $('.rt').style.top = y + 'px'; $('.sl b').style.left = `calc(50% + ${x * PX}px)`; im.style.marginLeft = (last.bx * unit - iw * 0.42) + 'px'; const gl = $('.gl'); gl.hidden = last.ph < 2; gl.style.left = w / 2 + last.wx * unit + 'px'; gl.style.top = y + 'px'; $('.rt').classList.toggle('hit', last.ph > 1 ? Math.abs(x - last.wx) < 0.1 : Math.abs(x - last.bx) < 0.32); };
+    const send = () => { const n = performance.now(); if (n - sent > 90) { sent = n; I('aim', { x }); } else { clearTimeout(tm); tm = setTimeout(send, 95 - (n - sent)); } }; const mv = (e) => { const b = z.getBoundingClientRect(); x = Math.max(-R, Math.min(R, (e.clientX - b.left - w / 2) / PX)); put(); send(); }; z.onpointerdown = (e) => { e.preventDefault(); dn = e.pointerId; try { z.setPointerCapture(dn); } catch (q) { /* 舊瀏覽器 */ } mv(e); }; z.onpointermove = (e) => { if (e.pointerId === dn) mv(e); }; z.onpointerup = z.onpointercancel = () => { dn = null; }; off = () => clearTimeout(tm);
+    sp = (g) => { last = g; put(); $('.tx').textContent = g.ph > 1 ? `對準發光的${g.weakN}` : '對準年獸，跟著牠移動'; };
+  } else if (r === 'fire') {
+    app.innerHTML = `${hd}${ammo}<div class="hold fire" id="h"><div class="c"><b class="kai">點火</b><span></span></div></div>${ft}`; const h = $('#h'); let am = g0.ammo; h.onpointerdown = (e) => { e.preventDefault(); h.classList.add('dn'); setTimeout(() => h.classList.remove('dn'), 110); if (am >= 3) { buzz(60); I('fire'); } }; sp = (g) => { am = g.ammo; h.classList.toggle('no', am < 3); h.classList.toggle('full', am >= 10); $('span', h).textContent = am >= 10 ? '裝滿了，快按！' : am >= 3 ? `${am} 發，滿 10 發更痛` : '等隊友裝填'; };
+  } else {
+    app.innerHTML = `${hd}<div class="hold shd" id="h"><div class="c"><b class="kai">舉盾</b><span>按住擋火</span></div></div><p class="s">盾牌力氣</p><div class="bar"><i></i></div>${ft}`; off = holdBtn($('#h'), () => { buzz(20); I('shield', { on: true }); }, () => I('shield', { on: false })); sp = (g) => { $('.bar i').style.width = g.en + '%'; };
+  }
+  let atk = 0; return { off, up(g) { if (sp) sp(g); amUp(g); const a = $('#al'); a.className = g.atk ? 'alarm' : 'calm'; a.style.padding = '6px'; a.textContent = g.atk ? (r === 'shield' ? `要噴火了！按住！ ${g.atk.toFixed(1)}` : `要噴火了！ ${g.atk.toFixed(1)}`) : g.last && r === 'fire' ? (g.last[1] === 2 ? `打中弱點 ${g.last[0]}！` : g.last[1] ? `傷害 ${g.last[0]}` : '打偏了，等隊友瞄準') : r === 'shield' ? '等年獸噴火再舉，盾牌會累' : `年獸血量 ${g.hp}%`; if (g.atk && !atk) buzz(r === 'shield' ? [120, 50, 120] : 60); atk = g.atk; $('#ft').textContent = `${g.swap} 秒後換工作　本隊傷害 ${g.dmg}`; } };
+}
+// ---------- 成績 ----------
+function result() { const r = S.r, w = r.row; if (!w) { app.innerHTML = `${bar(esc(me.name))}<div class="grow"><h2>看大螢幕</h2></div>`; return; } app.className = w.rank <= 3 ? 'gold' : ''; app.innerHTML = `${bar(GAME[S.game].name)}<div class="grow"><p class="s">這一關</p><h1 class="kai" style="font-size:18vw">第 ${w.rank} 名</h1><img class="me" src="${spr(me.animal, w.rank <= 3 ? 'cheer' : 'idle')}" alt=""><p class="s">${esc(w.label)}</p><div class="num kai">+${w.pt}</div></div><p class="foot">總分 ${r.total}，目前第 ${r.rank} 名（共 ${r.of} 隊）</p>`; }
+function final() { const r = S.r; app.className = r.rank <= 3 ? 'gold' : ''; buzz([80, 50, 80, 50, 160]); app.innerHTML = `${bar(esc(me.name))}<div class="grow"><p class="s">最後成績</p><h1 class="kai" style="font-size:${r.rank === 1 ? 17 : 20}vw">${r.rank === 1 ? '總冠軍！' : `第 ${r.rank} 名`}</h1><img class="me" src="${spr(me.animal, 'cheer')}" alt=""><p class="s">總分 ${r.total} 分</p></div><p class="foot">謝謝參加！</p>`; }
+document.addEventListener('contextmenu', (e) => e.preventDefault()); document.addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('dblclick', (e) => e.preventDefault());
+document.addEventListener('touchmove', (e) => { if (!app.classList.contains('scroll')) e.preventDefault(); }, { passive: false });
+if (code.length !== 4) location.replace('/'); else if (!(store.get(skey) || {}).token) form(); else app.innerHTML = '<div class="grow"><h2>回到派對中…</h2></div>';

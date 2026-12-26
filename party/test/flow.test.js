@@ -1,0 +1,35 @@
+'use strict';
+const assert = require('assert'); const { Hub } = require('../server/room.js');
+const conn = () => { const c = { out: [], player: null, room: null, send(o) { this.out.push(JSON.parse(JSON.stringify(o))); }, raw(s) { this.out.push(JSON.parse(s)); } }; return c; };
+const last = (c, t) => [...c.out].reverse().find((m) => m.t === t);
+const hub = new Hub(); const run = (s, dt = 0.05) => { for (let t = 0; t < s; t += dt) hub.tick(dt); };
+for (const humans of [0, 1, 7, 23, 50, 60]) {
+  const r = hub.create(), sc = conn(); r.screens.add(sc); const ps = [];
+  for (let i = 0; i < humans; i++) { const c = conn(); assert.deepStrictEqual(r.join(c, { name: i % 3 ? '同名' : '玩家' + i, animal: 'pig' }), {}); ps.push(c); }
+  assert.strictEqual(new Set(ps.map((c) => c.player.name)).size, humans, '名字不重複');
+  r.host({ a: 'split' }); run(0.2); const ts = r.liveTeams();
+  assert.strictEqual(ts.length, Math.max(3, Math.min(10, Math.ceil(humans / 5))));
+  const sz = ts.map((t) => r.members(t).length); assert(Math.min(...sz) >= 5 && Math.max(...sz) <= 6, String(sz));
+  const hz = ts.map((t) => r.members(t).filter((p) => !p.bot).length); assert(Math.max(...hz) - Math.min(...hz) <= 1, '真人平均分配');
+  for (const g of ['few', 'dragon', 'nian']) {
+    r.host({ a: 'game', g }); run(0.2); assert.strictEqual(r.phase, 'intro'); r.host({ a: 'go' }); run(4); assert.strictEqual(r.phase, 'play');
+    if (g === 'dragon' && humans === 7) { // 中途斷線、重連、晚到
+      const c = ps[0], tok = c.player.token, t = c.player.team; r.drop(c); run(6); assert(r.players.get(c.player.id).auto); const c2 = conn(); r.join(c2, { token: tok }); assert.strictEqual(c2.player.team, t); run(0.2); assert(!c2.player.auto); ps[0] = c2;
+      const l = conn(); r.join(l, { name: '晚到' }); assert(l.player.team !== null); assert.strictEqual(r.members(l.player.team).length, 5); run(1); assert(last(l, 's').g); ps.push(l);
+    }
+    if (g === 'few') { r.host({ a: 'pause' }); run(1); const left = r.game.left; run(5); assert.strictEqual(r.game.left, left); r.host({ a: 'pause' }); }
+    let k = 0; while (r.phase === 'play' && k++ < 400) run(1); assert.strictEqual(r.phase, 'result', g + ' 有結束');
+    assert.strictEqual(r.result.rows.length, ts.length); JSON.stringify(r.screenFull());
+  }
+  r.host({ a: 'final' }); run(0.2); if (ps[0]) assert(last(ps[0], 's').r.rank >= 1); r.host({ a: 'lobby' }); run(0.2); assert.strictEqual(r.phase, 'lobby'); assert.strictEqual(r.humans().length, ps.length);
+}
+{ // 自己選隊
+  const r = hub.create(), cs = []; r.host({ a: 'cfg', mode: 'pick', count: 0 }); for (let i = 0; i < 9; i++) { const c = conn(); r.join(c, { name: 'p' + i }); cs.push(c); if (i < 6) r.input(c.player, { a: 'want', v: 8 }); }
+  r.host({ a: 'split' }); assert(r.members(8).filter((p) => !p.bot).length >= 6); assert(r.liveTeams().length >= 3); assert(cs.every((c) => c.player.team !== null));
+}
+{ // 亂傳資料不會當機
+  const r = hub.create(), c = conn(); r.join(c, { name: '<b>x</b>' }); for (const m of [{ a: 'want', v: 'x' }, { a: 'animal', v: {} }, { a: 'vote', v: 9 }]) r.input(c.player, m); r.host({ a: 'split' }); for (const g of ['few', 'dragon', 'nian']) { r.host({ a: 'game', g }); r.host({ a: 'go' }); run(4); for (const m of [{ a: 'vote', v: '0' }, { a: 'up', dt: 'x' }, { a: 'down', k: null }, { a: 'aim', x: 'NaN' }, { a: 'shield' }, { a: 'fire' }, { a: 'load' }, {}]) r.input(c.player, m); r.host({ a: 'skip' }); run(1); while (r.phase === 'play') { r.host({ a: 'skip' }); run(1); } }
+  r.host({ a: 'qs', qs: [['a', 'b', 'c'], 'x', [1, 2, 3], ['', 'a', 'b']], bank: false }); assert.strictEqual(r.questions.length, 2);
+  assert(r.join(conn(), { name: '   ' }).err);
+}
+console.log('flow ok');
