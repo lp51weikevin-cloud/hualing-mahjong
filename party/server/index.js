@@ -6,7 +6,7 @@ const { Hub } = require('./room.js');
 const PUBLIC = path.join(__dirname, '..', 'public'), PORT = Number(process.env.PORT || 3100);
 const hub = new Hub();
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json' };
-const PAGES = { '/': 'index.html', '/screen': 'screen.html', '/p': 'play.html' };
+const PAGES = { '/': 'index.html', '/screen': 'screen.html', '/p': 'play.html', '/host': 'host.html' };
 const cache = new Map();
 function file(rel) {
   if (cache.has(rel)) return cache.get(rel);
@@ -55,6 +55,13 @@ function handle(c, m) {
     if (!r) return c.send({ t: 'err', msg: '現在派對太多了，請稍後再試' });
     if (c.room) c.room.drop(c); c.room = r; c.isHost = true; r.screens.add(c); c.send({ t: 'hosted', code: r.code, token: r.hostToken }); c.send(r.screenFull('hello')); return;
   }
+  if (m.t === 'remote') { // 主持人手機遙控：第一次用大螢幕給的一次性鑰匙，之後用 token 重連
+    const r = hub.get(m.code), token = r && r.pairRemote(m); if (!token) return c.send({ t: 'noremote' });
+    if (c.room) c.room.drop(c); c.room = r; c.isRemote = true; r.remotes.add(c); c.send({ t: 'remoted', token }); c.send(r.remoteState()); r.full = true; return;
+  }
+  if (c.isRemote && c.room && m.t === 'h') return c.room.remote(m);
+  if (c.isHost && c.room && m.t === 'pair') { c.send({ t: 'pair', key: c.room.newKey() }); return; }
+  if (c.isHost && c.room && m.t === 'unpair') return c.room.unpair();
   if (m.t === 'join') {
     const r = hub.get(m.code); if (!r) return c.send({ t: 'noroom' });
     const e = r.join(c, m); if (e.err) c.send({ t: 'err', msg: e.err }); return;

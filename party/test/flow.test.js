@@ -38,6 +38,12 @@ for (const humans of [0, 1, 7, 23, 50, 60]) {
   r.host({ a: 'redo' }); assert.strictEqual(r.phase, 'official'); run(9); assert(r.game.left > 85); assert(Object.values(r.total).every((x) => x === 0)); r.host({ a: 'skip' }); run(1); assert.strictEqual(r.phase, 'result'); const had = Object.values(r.total).some((x) => x > 0); assert(had); r.host({ a: 'redo' }); assert.strictEqual(r.phase, 'official'); assert(Object.values(r.total).every((x) => x === 0), '重賽收回分數'); assert(!r.played.includes('dragon'));
   run(9); r.host({ a: 'pause', on: true }); r.host({ a: 'stop' }); assert(!r.paused); r.host({ a: 'stop' }); assert.strictEqual(r.phase, 'teams');
 }
+{ // 手機遙控：一次性鑰匙、token 重連、過期階段的指令無效、權限範圍、中斷
+  const r = hub.create(); assert.strictEqual(r.pairRemote({}), null); assert.strictEqual(r.pairRemote({ key: undefined, token: undefined }), null); const k = r.newKey(); assert.strictEqual(r.pairRemote({ key: 'x' }), null); const tk = r.pairRemote({ key: k }); assert(tk && tk !== r.hostToken); assert.strictEqual(r.pairRemote({ key: k }), null, '鑰匙只能用一次'); assert.strictEqual(r.pairRemote({ token: tk }), tk);
+  const k2 = r.newKey(); r.pairKey.exp = 0; assert.strictEqual(r.pairRemote({ key: k2 }), null, '過期');
+  const c = conn(), p = conn(); r.join(p, { name: 'a' }); r.remotes.add(c); r.remote({ a: 'kick', id: p.player.id, ph: 'lobby' }); assert.strictEqual(r.humans().length, 1); r.remote({ a: 'split', ph: 'play' }); assert.strictEqual(r.phase, 'lobby'); r.remote({ a: 'split', ph: 'lobby' }); assert.strictEqual(r.phase, 'teams'); r.remote({ a: 'game', g: 'nian', ph: 'teams' }); run(0.1); assert.strictEqual(last(c, 'rs').ph, 'intro'); r.remote({ a: 'go', ph: 'intro' }); run(9); assert(last(c, 'rs').left > 0); assert(!JSON.stringify(last(c, 'rs')).includes(r.hostToken));
+  r.unpair(); assert.strictEqual(r.remotes.size, 0); assert.strictEqual(r.pairRemote({ token: tk }), null); assert(last(c, 'noremote'));
+}
 { // 自己選隊
   const r = hub.create(), cs = []; r.host({ a: 'cfg', mode: 'pick', count: 0 }); for (let i = 0; i < 9; i++) { const c = conn(); r.join(c, { name: 'p' + i }); cs.push(c); if (i < 6) r.input(c.player, { a: 'want', v: 8 }); }
   r.host({ a: 'split' }); assert(r.members(8).filter((p) => !p.bot).length >= 6); assert(r.liveTeams().length >= 3); assert(cs.every((c) => c.player.team !== null));

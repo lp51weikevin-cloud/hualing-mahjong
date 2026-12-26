@@ -10,12 +10,14 @@ const MAX_HUMANS = 80, SEATS = 5, OFFLINE_AUTO = 4, AFK = 14; // AFK：連著線
 const TUT = { few: [7, 7, 7.5, 6], dragon: [6.5, 7, 7.5, 6], nian: [6.5, 7, 6, 7.5, 6.5] };
 const LIVE = ['intro', 'official', 'count', 'play']; // 可以暫停、重來、停止的階段
 const RESUME = 3; // 按繼續後倒數幾秒才真的開始
+// 遙控器能做的事（踢人、改題目只能在大螢幕）
+const REMOTE = ['cfg', 'split', 'lobby', 'game', 'go', 'try', 'tut', 'step', 'pause', 'redo', 'stop', 'skip', 'final'];
 const id = (n = 9) => crypto.randomBytes(n).toString('base64url');
 const cleanName = (s) => Array.from(String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim()).slice(0, 8).join('');
 
 class Room {
   constructor(code) {
-    this.code = code; this.hostToken = id(18); this.players = new Map(); this.roster = {}; this.screens = new Set();
+    this.code = code; this.hostToken = id(18); this.players = new Map(); this.roster = {}; this.screens = new Set(); this.remotes = new Set(); this.remoteToken = id(18); this.pairKey = null; this.acR = 0;
     this.phase = 'lobby'; this.mode = 'auto'; this.count = 0; this.game = null; this.gameName = null; this.prac = false; this.step = 0; this.played = []; this.total = {}; this.result = null;
     this.paused = false; this.rs = 0; this.custom = []; this.useBank = true; this.dirty = new Set(); this.all = null; this.full = true; this.acc = { s: 0, p: 0 }; this.idle = 0; this.created = Date.now();
   }
@@ -44,7 +46,7 @@ class Room {
     if (i >= 0) { const b = this.players.get(list[i]); if (this.game && this.game.gone) this.game.gone(b); this.players.delete(b.id); list[i] = p.id; } else list.push(p.id);
     for (const q of this.members(best.t)) if (q.conn) this.sendPhone(q, true);
   }
-  drop(conn) { const p = conn.player; if (p && p.conn === conn) { p.conn = null; if (this.game && this.game.gone && p.team !== null) this.game.gone(p); this.full = true; } this.screens.delete(conn); }
+  drop(conn) { const p = conn.player; if (p && p.conn === conn) { p.conn = null; if (this.game && this.game.gone && p.team !== null) this.game.gone(p); this.full = true; } if (this.screens.delete(conn) || this.remotes.delete(conn)) this.full = true; }
   remove(p) { this.players.delete(p.id); if (p.team !== null && this.roster[p.team]) this.roster[p.team] = this.roster[p.team].filter((x) => x !== p.id); if (p.conn) { p.conn.send({ t: 'bye', why: '主持人請你重新加入' }); p.conn.player = null; } this.full = true; }
   autoCount() { const n = this.humans().length; return Math.max(3, Math.min(10, Math.ceil(n / SEATS))); }
   split() {
@@ -61,6 +63,20 @@ class Room {
     for (const t of ids) while (this.roster[t].length < SEATS) { const b = { id: id(6), token: null, name: this.unique(names[k % names.length]), animal: ANIMALS[(k * 3 + t) % 10], team: t, want: null, bot: true, auto: true, off: 0, conn: null }; k++; this.players.set(b.id, b); this.roster[t].push(b.id); }
     this.total = {}; for (const t of ids) this.total[t] = 0; this.played = []; this.phase = 'teams'; this.result = null; this.push('teams');
   }
+  // ---- 主持人手機遙控 ----
+  newKey() { this.pairKey = { k: id(9), exp: Date.now() + 120000 }; return this.pairKey.k; } // 只能用一次，兩分鐘內有效
+  pairRemote(m) {
+    if (typeof m.token === 'string' && m.token === this.remoteToken) return this.remoteToken;
+    const p = this.pairKey; if (!p || typeof m.key !== 'string' || m.key !== p.k || Date.now() > p.exp) return null;
+    this.pairKey = null; return this.remoteToken;
+  }
+  unpair() { this.remoteToken = id(18); this.pairKey = null; for (const c of this.remotes) { c.send({ t: 'noremote' }); c.isRemote = false; c.room = null; } this.remotes.clear(); this.full = true; }
+  remote(m) { if (REMOTE.includes(m.a) && m.ph === this.phase) this.host(m); } // 畫面已經換了的舊指令不算
+  remoteState() {
+    const hs = this.humans();
+    return { t: 'rs', ...this.common(), code: this.code, mode: this.mode, count: this.count, auto: this.autoCount(), n: hs.length, on: hs.filter((p) => p.conn).length, played: this.played, teams: this.liveTeams().length, left: this.phase === 'play' && this.game ? Math.max(0, Math.ceil(this.game.over ? 0 : this.game.left)) : null, scr: this.screens.size };
+  }
+  sendRemotes() { if (!this.remotes.size) return; const s = JSON.stringify(this.remoteState()); for (const c of this.remotes) c.raw(s); this.acR = 0; }
   // ---- 主持人 ----
   host(m) {
     const a = m.a;
@@ -129,12 +145,12 @@ class Room {
   }
   ranking() { const ts = this.liveTeams().sort((a, b) => this.total[b] - this.total[a]), out = []; ts.forEach((t, i) => out.push({ t, total: this.total[t], rank: i && this.total[t] === this.total[ts[i - 1]] ? out[i - 1].rank : i + 1 })); return out; }
   screenFull(ev) {
-    return { t: 'full', ev, ...this.common(), code: this.code, mode: this.mode, count: this.count, auto: this.autoCount(), played: this.played, nq: this.custom.length, bank: this.useBank ? 1 : 0,
+    return { t: 'full', ev, ...this.common(), rem: this.remotes.size, code: this.code, mode: this.mode, count: this.count, auto: this.autoCount(), played: this.played, nq: this.custom.length, bank: this.useBank ? 1 : 0,
       players: [...this.players.values()].map((p) => ({ id: p.id, name: p.name, animal: p.animal, team: this.phase === 'lobby' ? p.want : p.team, bot: p.bot ? 1 : 0, on: p.conn || p.bot ? 1 : 0 })), roster: this.roster, total: this.total, result: this.phase === 'result' ? this.result : null, rank: this.liveTeams().length ? this.ranking() : [], g: this.phase === 'play' && this.game ? this.game.screen() : null };
   }
   sendScreens(o) { if (!this.screens.size) return; const s = JSON.stringify(o); for (const c of this.screens) c.raw(s); }
   tick(dt) {
-    let alive = this.screens.size > 0;
+    let alive = this.screens.size > 0 || this.remotes.size > 0;
     for (const p of this.players.values()) { if (p.bot) continue; if (p.conn) { alive = true; p.off = 0; const act = this.phase === 'play' && this.gameName !== 'few' && !this.paused; if (!act || (this.game.hold && this.game.hold.has && this.game.hold.has(p.id) && !p.auto)) p.afk = 0; else p.afk = (p.afk || 0) + dt; p.auto = p.afk > AFK; } else { p.off += dt; if (!p.auto && p.off > OFFLINE_AUTO) p.auto = true; } }
     this.idle = alive ? 0 : this.idle + dt;
     if (this.paused && this.rs > 0) { const b = Math.ceil(this.rs); this.rs -= dt; if (this.rs <= 0) { this.rs = 0; this.paused = false; this.push('pause'); } else if (Math.ceil(this.rs) !== b) this.push('pause'); }
@@ -149,6 +165,7 @@ class Room {
     if (this.all) { for (const p of this.players.values()) if (p.conn) this.sendPhone(p, ['teams', 'lobby', 'cfg'].includes(this.all)); this.dirty.clear(); this.acc.p = 0; }
     else if (G && this.phase === 'play' && !this.paused && G.phoneHz && this.acc.p >= 1 / G.phoneHz) { this.acc.p = 0; for (const p of this.players.values()) if (p.conn) this.sendPhone(p); this.dirty.clear(); }
     else if (this.dirty.size) { for (const i of this.dirty) { const p = this.players.get(i); if (p) this.sendPhone(p); } this.dirty.clear(); }
+    this.acR += dt; if (this.full || (this.acR >= 1 && this.phase === 'play')) this.sendRemotes();
     if (this.full) { this.sendScreens(this.screenFull(this.all)); this.full = false; this.acc.s = 0; }
     else if (G && this.phase === 'play' && !this.paused && this.acc.s >= 1 / G.screenHz) { this.acc.s = 0; this.sendScreens({ t: 'g', g: this.game.screen() }); }
     this.all = null;

@@ -30,3 +30,10 @@ input{width:100%;max-width:440px;border:0;border-radius:20px;background:#fff6df;
 .gold{background:linear-gradient(#ffe08a,#f5a63a);color:#5a1010}.gold h1,.gold .num{color:#b01a12}.gold .foot{color:#7a1010}.grey{background:linear-gradient(#4a5a86,#26304f)}
 .qq,.s,h1,h2{text-wrap:balance}
 .lsw{display:flex;gap:6px;align-self:flex-end;flex:none;background:#0003;border-radius:99px;padding:4px}.lsw button{background:none;border-radius:99px;padding:7px 16px;font-size:16px;font-weight:800;color:#fff}.lsw button.on{background:#fff1cf;color:#7a1010}
+/* 會變動的文字都放在固定高度的格子裡，按鈕才不會被推來推去 */
+.calm,.alarm{height:56px;padding:0 8px;border:4px solid transparent;font-size:22px;line-height:1.05;display:flex;align-items:center;justify-content:center;width:100%;max-width:440px;text-wrap:balance}.alarm{border-color:#fff}
+#sb,#ft{height:50px;line-height:1.25;flex:none;display:flex;align-items:center;justify-content:center;text-wrap:balance}#hd{height:19vw;max-height:84px;flex:none;display:flex;align-items:center;justify-content:center}
+.hold .c{height:min(78vw,46vh,340px);overflow:hidden}.op span{height:24px;line-height:24px;white-space:nowrap}.op{min-width:0;flex:1 1 0}.qq{min-height:2.6em;display:flex;align-items:center;justify-content:center}
+.tp button{height:74px;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.tp button span{height:20px;font-size:16px;line-height:20px}
+@media (max-height:600px){.mates img{height:46px}.hold .c{width:min(70vw,40vh);height:min(70vw,40vh)}#ft,#sb{height:44px;font-size:16px}.calm,.alarm{height:50px;font-size:19px}}
+.hold .c span{font-size:clamp(14px,4.6vw,20px);line-height:1.15;padding:0 16px;text-wrap:balance}.calm,.alarm{margin-top:6px}

@@ -13,8 +13,9 @@ const url = () => `${location.origin}/p?r=${S.code}`;
 function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${s})`; } addEventListener('resize', fit); fit();
 function onMsg(m) {
   if (m.t === 'hosted') { const o = store.get('party-host') || {}; store.set('party-host', { code: m.code, token: m.token, at: Date.now() }); if (o.code !== m.code) { const q = store.get('party-qs'); if (q) H('qs', q); } if (location.search) history.replaceState(0, '', '/screen'); return; }
+  if (m.t === 'pair') return showPair(m.key);
   if (m.t === 'err') { alert(t(m.msg)); return; }
-  if (m.t === 'full') { const old = S; S = m; if (m.g) G = m.g; hostUI(old); $('#lost').hidden = true; render(old); return; }
+  if (m.t === 'full') { const old = S; S = m; if (m.g) G = m.g; hostUI(old); remoteUI(old); $('#lost').hidden = true; render(old); return; }
   if (m.t === 'g' && S && S.ph === 'play') { G = m.g; if (cur && cur.up) cur.up(G); }
 }
 const tune = () => S && Snd.music(S.pause ? null : S.ph === 'play' ? (S.game === 'nian' ? 'boss' : S.game === 'few' ? 'lobby' : 'play') : ['lobby', 'teams', 'ready'].includes(S.ph) ? 'lobby' : null);
@@ -39,6 +40,11 @@ function hostUI(old) {
   el.innerHTML = `<div class="pz"><div class="kai t">${bi('暫停中')}</div><p>${bi('全部手機都停住了，不會扣分')}</p><button class="btn g go" data-c="resume">${bi('繼續')}</button><div class="rw">${B('redo', '重新開始這關', 'o')}${B('stop', '停止，回到選關', 'r')}${S.ph === 'play' ? B('skip', S.prac ? '結束試玩' : '直接結算', 's') : ''}</div></div>`;
   el.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { const a = b.dataset.c; if (a === 'resume') return H('pause', { on: false }); if (sure !== a && !(a === 'skip' && S.prac)) { sure = a; hostUI(S); setTimeout(() => { if (sure === a && S.pause) { sure = null; hostUI(S); } }, 4000); return; } sure = null; H(a); }; });
 }
+// ---------- 主持人手機遙控：配對 ----------
+let pairing = 0;
+function remoteUI(old) { $('#bRem').textContent = t(S.rem ? '遙控已連上' : '手機遙控'); $('#bRem').classList.toggle('on', !!S.rem); if (pairing && old && S.rem > old.rem) { pairing = 0; $('#modal').hidden = true; Snd.good(); } }
+function askPair() { pairing = 1; if (!S.rem) return net.send({ t: 'pair' }); const m = $('#modal'); m.hidden = false; m.innerHTML = `<div style="text-align:center"><h2>${t('主持人手機遙控')}</h2><p>${t('已經有 {0} 支遙控器連著。', S.rem)}</p><div class="r" style="justify-content:center"><button class="btn s" id="r0">${t('關閉')}</button><button class="btn r" id="r1">${t('中斷所有遙控器')}</button><button class="btn" id="r2">${t('再連一支')}</button></div></div>`; $('#r0').onclick = () => { pairing = 0; m.hidden = true; }; $('#r1').onclick = () => { net.send({ t: 'unpair' }); pairing = 0; m.hidden = true; }; $('#r2').onclick = () => net.send({ t: 'pair' }); }
+function showPair(k) { const m = $('#modal'), q = qrcode(0, 'M'); q.addData(`${location.origin}/host?r=${S.code}&k=${k}`); q.make(); m.hidden = false; pairing = 1; m.innerHTML = `<div style="text-align:center"><h2>${t('主持人手機遙控')}</h2><div style="width:min(300px,48vh);margin:14px auto">${q.createSvgTag({ scalable: true, margin: 0 })}</div><p>${t('用主持人的手機掃這個 QR Code。只能用一次，兩分鐘內有效，別的客人之後再掃也沒用。')}</p><div class="r" style="justify-content:center"><button class="btn s" id="r0">${t('關閉')}</button></div></div>`; $('#r0').onclick = () => { pairing = 0; m.hidden = true; }; }
 // ---------- 等待室 ----------
 function lobby() {
   view.innerHTML = `<div id="floor"></div><div class="abs kai t" style="left:92px;top:34px;font-size:136px;line-height:1.2">${t('絨毛運動會')}${LANG.cur === 'both' ? '<span style="font-size:54px;margin-left:28px">Fluffy Games</span>' : ''}</div>
@@ -160,10 +166,11 @@ function final() {
 }
 // ---------- 操作 ----------
 document.addEventListener('click', (e) => { Snd.start(); tune(); keepAwake(); const b = e.target.closest('[data-h]'); if (!b) return; const a = b.dataset.h; if (a === 'split' && S && S.played.length && !confirm(t('重新分隊會把目前的分數歸零，確定嗎？'))) return; if (a === 'split2') { H('lobby'); setTimeout(() => H('split'), 150); return; } H(a); });
+$('#bRem').onclick = askPair;
 $('#hold').onclick = () => H('pause', { on: true });
 $('#bSnd').onclick = () => { $('#bSnd').textContent = t(Snd.toggle() ? '聲音：開' : '聲音：關'); };
 const LN = { both: '中英並列', zh: '中文', en: 'English' }, NX = { both: 'zh', zh: 'en', en: 'both' };
-function chrome() { stage.dataset.lang = LANG.cur; staticText(); $('#bLang').textContent = LN[LANG.cur]; $('#bSnd').textContent = t(Snd.on ? '聲音：開' : '聲音：關'); if (S) hostUI(null); document.documentElement.lang = LANG.cur === 'en' ? 'en' : 'zh-Hant'; }
+function chrome() { stage.dataset.lang = LANG.cur; staticText(); $('#bLang').textContent = LN[LANG.cur]; $('#bSnd').textContent = t(Snd.on ? '聲音：開' : '聲音：關'); if (S) { hostUI(null); remoteUI(null); } document.documentElement.lang = LANG.cur === 'en' ? 'en' : 'zh-Hant'; }
 $('#bLang').onclick = () => { LANG.cur = NX[LANG.cur]; try { localStorage.setItem(LK, LANG.cur); } catch (e) { /* 私密瀏覽 */ } chrome(); if (S) { key = ''; render(S); } }; chrome();
 $('#bFull').onclick = () => { const d = document, el = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) f.call(el); } };
 let hideT; const showBar = () => { const b = $('#bar'); b.classList.remove('off'); clearTimeout(hideT); hideT = setTimeout(() => { if (S && LIVE.includes(S.ph) && S.ph !== 'intro') b.classList.add('off'); }, 3000); }; ['pointermove', 'pointerdown', 'keydown'].forEach((x) => addEventListener(x, showBar)); showBar();

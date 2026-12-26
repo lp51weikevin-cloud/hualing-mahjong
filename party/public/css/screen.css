@@ -83,3 +83,4 @@ body{background:#4a0a0d}
 #bar{right:190px}#bar.solo{right:16px}#bar.up{z-index:80;opacity:1!important;pointer-events:auto!important}
 #paused{display:block;font-size:inherit;color:#fff}.pz{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center}.pz>.kai{font-size:140px;line-height:1.1}.pz>.kai .en{font-size:.36em;-webkit-text-stroke-width:8px}.pz .n{font-size:380px}.pz p{font-size:36px;font-weight:800;color:#ffe3b0}.pz .btn{line-height:1.15}.pz .go{font-size:66px;padding:22px 150px}.pz .rw{display:flex;gap:26px;margin-top:14px}.pz .rw .btn{font-size:40px;padding:18px 44px;min-width:360px;min-height:112px}.pz .btn .en{font-size:.62em}
 .btn.o{background:#d9781a}.btn.r{background:#c5281c;box-shadow:0 8px 0 #6b0f08}.rematch{position:absolute;left:40px;top:40px;font-size:25px!important}
+#bRem.on{background:#1f7a3ae0!important;border-color:#8fe08a!important}.foot.tut{right:560px}
