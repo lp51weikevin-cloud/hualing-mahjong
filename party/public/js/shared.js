@@ -7,7 +7,7 @@ const GAME = {
   nian: { name: '合力打年獸', sub: '全場一起打，每 45 秒換工作，分數加倍', time: '最長 3 分鐘', steps: [['分工', '裝填往上滑、瞄準左右拖、點火按一下'], ['舉盾', '年獸要噴火時，盾牌手按住擋火'], ['救人', '被燒到了，全隊一起狂點救回來']] },
 };
 const ORDER = ['few', 'dragon', 'nian'];
-const V = '?v=1';
+const V = '?v=2';
 const spr = (a, p) => `/assets/sp/${a}_${p}.webp${V}`;
 const pic = (n) => `/assets/${n}.webp${V}`;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

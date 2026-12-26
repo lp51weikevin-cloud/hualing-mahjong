@@ -65,7 +65,7 @@ class Room {
       if (Number.isInteger(m.count) && (m.count === 0 || (m.count >= 3 && m.count <= 10))) this.count = m.count;
       this.push('cfg');
     } else if (a === 'qs' && Array.isArray(m.qs)) {
-      this.custom = m.qs.slice(0, 60).filter((q) => Array.isArray(q) && q.length === 3).map((q) => q.map((x, i) => Array.from(String(x).trim()).slice(0, i ? 10 : 30).join(''))).filter((q) => q.every(Boolean)); this.useBank = m.bank !== false; this.full = true;
+      this.custom = m.qs.slice(0, 60).filter((q) => Array.isArray(q) && (q.length === 3 || q.length === 6)).map((q) => q.map((x, i) => Array.from(String(x).trim()).slice(0, i > 3 || /^[\x00-\x7f]*$/.test(String(x)) ? (i % 3 ? 22 : 70) : i === 3 ? 70 : i ? 10 : 30).join(''))).filter((q) => q.every(Boolean)); this.useBank = m.bank !== false; this.full = true;
     } else if (a === 'split' && (this.phase === 'lobby' || this.phase === 'teams')) this.split();
     else if (a === 'lobby') { for (const p of [...this.players.values()]) if (p.bot) this.players.delete(p.id); else p.team = null; this.roster = {}; this.game = null; this.phase = 'lobby'; this.paused = false; this.push('lobby'); }
     else if (a === 'game' && GAMES[m.g] && ['teams', 'result', 'intro', 'final'].includes(this.phase)) { this.gameName = m.g; this.game = null; this.phase = 'intro'; this.push('intro'); }

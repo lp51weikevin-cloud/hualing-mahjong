@@ -1,4 +1,4 @@
-@font-face{font-family:PartySerif;src:url(/assets/title.woff2?v=1) format("woff2");font-display:swap}
+@font-face{font-family:PartySerif;src:url(/assets/title.woff2?v=2) format("woff2");font-display:swap}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overscroll-behavior:none}
 body{font-family:"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif;color:#fff8e6;background:#6d0f13;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden}
