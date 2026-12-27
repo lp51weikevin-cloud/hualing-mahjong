@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>森林說說看手機</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@500;700&display=swap">
+<link rel="stylesheet" href="ui.css">
+<style>
+body{height:100dvh;background:var(--leaf)}
+#c{height:100%;padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+#r{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:24px;background:#1c6690;color:#fff}
+#r.bite{background:#e8542f}#r.got{background:#d9930f}
+#r h1{margin:0;font-size:38px;line-height:1.25}#r p{margin:0;font-size:19px;font-weight:500}
+#pull{width:min(70vw,300px);aspect-ratio:1;border:0;border-radius:50%;background:var(--paper);color:var(--ink);font-size:56px}
+#off{position:fixed;left:12px;right:12px;bottom:12px;padding:12px;border-radius:14px;background:#a82a1c;color:#fff;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="c" class="panel" hidden></main>
+<main id="r" hidden></main>
+<div id="off" role="status" hidden></div>
+<script src="controls.js"></script>
+<script>
+{
+const isRod = location.pathname.startsWith('/f'), [room, key] = location.hash.slice(1).split('.'), c = document.getElementById('c'), r = document.getElementById('r'), off = document.getElementById('off');
+let ws, retry = 0, stop = false;
+const send = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+const say = (s) => { off.textContent = s; off.hidden = !s; };
+let on, got;
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+  ws.onopen = () => { retry = 0; send({ t: 'join', role: isRod ? 'rod' : 'host', room, key }); };
+  ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === 'ok') say(''); if (m.t === 'gone') { stop = true; say('這個 QR Code 已經失效，請重新掃大螢幕上的。'); } if (m.t === 'replaced') { stop = true; say('釣竿已經換到另一支手機了。'); } got(m); };
+  ws.onclose = () => { if (stop) return; say('連線中斷，正在重新連線…'); setTimeout(connect, Math.min(6000, 700 * 2 ** retry++)); };
+}
+if (!isRod) {
+  c.hidden = false; c.innerHTML = '<h2>連線中…</h2>'; wire(c, (a, v) => send({ t: 'act', a, v }));
+  got = (m) => { if (m.t === 'view') paint(c, m.v); };
+} else {
+  r.hidden = false; r.innerHTML = '<h1 class="kai">把手機變成釣竿</h1><p>手機直拿、螢幕朝上，像端著一本書。<br>往左右斜是左右，往前壓是釣遠，往後抬是釣近。</p><button type="button" id="go" class="b go" style="width:min(80vw,320px)">準備好了</button><p>iPhone 會詢問「動作與方向」，請按允許。</p>';
+  let z = null, cur = null, ac, ready = false, cool = 0, sentAt = 0, seen = false;
+  const beep = (f, d = .25, t = 0) => { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t; o.frequency.value = f; g.gain.setValueAtTime(.35, s); g.gain.exponentialRampToValueAtTime(.001, s + d); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + d); };
+  const pull = () => { const n = Date.now(); if (n < cool) return; cool = n + 900; send({ t: 'pull' }); };
+  const show = () => { r.innerHTML = '<h1 class="kai" id="s">坐好，閉上眼睛</h1><p id="d">聽家人指揮，慢慢移動。<br>聽到「拉！」就往上抬，或按圓鈕。</p><button type="button" id="pull" class="kai">拉！</button><button type="button" class="b line" id="zero">重新校正</button>'; document.getElementById('pull').onclick = pull; document.getElementById('zero').onclick = () => { z = null; }; };
+  const flash = (k, s, ms) => { r.className = k; const e = document.getElementById('s'); if (e) e.textContent = s; clearTimeout(flash.t); flash.t = setTimeout(() => { r.className = ''; const x = document.getElementById('s'); if (x) x.textContent = '坐好，閉上眼睛'; }, ms); };
+  document.getElementById('go').onclick = async () => {
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {}
+    let ok = true;
+    try { for (const E of [window.DeviceOrientationEvent, window.DeviceMotionEvent]) if (E?.requestPermission) ok = (await E.requestPermission()) === 'granted' && ok; } catch { ok = false; }
+    ready = true; show();
+    addEventListener('deviceorientation', (e) => { if (e.beta == null) return; seen = true; cur = [e.gamma, e.beta]; if (!z) z = cur; });
+    addEventListener('devicemotion', (e) => { const a = e.acceleration; if (a && a.x != null && Math.hypot(a.x, a.y, a.z) > 16) pull(); });
+    setInterval(() => { if (cur && z && Date.now() - sentAt > 45) { sentAt = Date.now(); send({ t: 'tilt', x: (cur[0] - z[0]) / 32, y: (cur[1] - z[1]) / 24 }); } }, 50);
+    setTimeout(() => { if (!seen) { const d = document.getElementById('d'); if (d) d.textContent = ok ? '這支手機沒有回傳動作，可以改在大螢幕上拖浮標，手機負責按「拉！」' : '沒有開啟動作權限。請關掉這頁再掃一次碼，然後按允許。'; } }, 1800);
+    try { await navigator.wakeLock?.request('screen'); } catch {}
+  };
+  got = (m) => {
+    if (!ready) return;
+    if (m.t === 'zero') z = cur; 
+    if (m.t === 'bite') { flash('bite', '咬餌了！', 3000); for (let i = 0; i < 6; i++) beep(i % 2 ? 990 : 740, .16, i * .2); try { navigator.vibrate?.([200, 80, 200, 80, 400]); } catch {} }
+    if (m.t === 'got') { flash('got', '釣到了！', 2200); [523, 659, 784, 1047].forEach((f, i) => beep(f, .4, i * .12)); }
+    if (m.t === 'miss') { flash('', '再試一次', 1400); beep(260, .3); }
+  };
+}
+if (room && key) connect(); else say('請從大螢幕上的 QR Code 進來。');
+}
+</script>
+</body>
+</html>

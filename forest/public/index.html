@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>森林說說看</title>
+<meta name="claude:search" content="全家用說的一起玩的投影小遊戲，畫面是手繪森林與種子小精靈。包含你說我猜、聽我說釣魚、故事接龍，以及每人一支手機的森林夜市，可切換國語、台語、英文和不同年級的題目。A family describe-and-guess party game, similar to Taboo or charades with words.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@500;700&display=swap">
+<link rel="stylesheet" href="ui.css">
+<style>
+body{display:flex}
+#box{flex:1;position:relative;overflow:hidden;background:#16382a}
+#st{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:#86c9ea;font-family:'LXGW WenKai TC','Noto Sans TC','PingFang TC',sans-serif;user-select:none}
+#st>*{position:absolute}
+.bg{inset:0;width:1920px;height:1080px}
+.night{inset:0;background:#10243f;transition:opacity 1.6s;pointer-events:none}
+.t1{left:80px;top:36px;color:var(--sky);font-size:80px;line-height:1.15;margin:0}
+.t2{left:84px;top:136px;color:var(--sky);font-size:36px}
+.tag{padding:14px 30px;border-radius:20px;background:var(--paper);font-size:34px;line-height:1.4}
+.pick{width:460px;height:150px;top:886px;border:0;border-radius:28px;background:var(--paper);font-size:52px;line-height:1.2}
+.pick small{display:block;font-size:28px;margin-top:6px}
+.pick:hover,.opt:hover{background:#fff}
+.sp{width:400px;height:380px}
+.sp.jump{animation:j .7s ease-in-out infinite alternate}
+.sp.sway{animation:w 2.6s ease-in-out infinite alternate;transform-origin:50% 95%}
+@keyframes j{from{transform:translateY(0)}to{transform:translateY(-46px)}}
+@keyframes w{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+.lamp{width:300px;height:320px;top:182px}
+.lamp.pop{animation:p .6s}
+@keyframes p{40%{transform:scale(1.18) rotate(4deg)}}
+.lt{top:440px;width:250px;text-align:center;font-size:31px;line-height:1.4}
+.lt span{padding:5px 18px;border-radius:14px;background:var(--paper)}.lt .on{background:var(--lit)}
+.card{left:600px;top:505px;width:720px;height:480px;background:var(--paper);box-shadow:0 26px 60px #143d2566;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 34px;gap:8px;overflow:hidden}
+.card img{position:absolute;inset:0;width:720px;height:480px}
+.card small{font-size:36px;line-height:1.4}
+.ban{color:#a82a1c}
+.big{left:260px;top:250px;width:1400px;min-height:470px;border-radius:44px;background:var(--paper);padding:50px 60px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px}
+.big b{font-size:120px;line-height:1.15}.big p{margin:0;font-size:48px;line-height:1.45}
+.opt{width:660px;height:170px;border:0;border-radius:34px;background:var(--paper);font-size:58px;line-height:1.2;padding:0 24px}
+.f{width:400px;height:220px;left:0;top:0;will-change:transform;pointer-events:none}
+.pic{width:560px;height:374px;border:14px solid var(--paper);box-shadow:0 12px 30px #143d2566;object-fit:cover}
+.pic.new{animation:p .7s}
+#mk>*{position:absolute}.mkj img{width:100%;display:block}.mkj .sm{position:absolute;left:0;bottom:55%;width:110%;opacity:0;transition:opacity .3s}.mkj.burnt .sm{opacity:1}.mkj.burnt>img:first-child{filter:brightness(.4)}.mkj.off{display:none}
+.mkj.hot>img:first-child{animation:sk .22s infinite alternate}.mkj:not(.use):not(.hot)>img:first-child{opacity:.86}
+@keyframes sk{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.br{position:absolute;left:8%;bottom:-6px;width:84%;height:20px;border-radius:10px;background:#1a1430b0;overflow:hidden}.br i{display:block;height:100%;width:0;border-radius:10px}
+.sg{top:722px;width:430px;text-align:center;color:#fff;font-size:44px;line-height:1.4}
+.rd{top:494px;padding:3px 14px;border-radius:12px;background:#1a1430b0;color:#fff;font-size:25px;line-height:1.35}.rd.ok{background:var(--lit);color:var(--ink)}
+.wh{min-width:170px;text-align:center;padding:4px 14px;border-radius:14px;background:var(--paper);font-size:28px;line-height:1.35;white-space:nowrap}.wh.bad{background:#e0392f;color:#fff;animation:sk .3s infinite alternate}
+#tk{left:30px;top:24px;display:flex;gap:14px}.tc{position:relative;width:216px;height:134px;border-radius:20px;background:var(--paper);display:flex;align-items:center;gap:6px;padding:0 10px 22px;animation:p .4s}.tc img{width:84px}.tc b{font-size:34px;white-space:nowrap}.tc .br{left:14px;right:14px;width:auto;bottom:12px;height:16px;background:#dcd3b4}
+.mt{top:24px;min-width:200px;text-align:center;padding:20px 24px;border-radius:20px;background:#10183fd9;color:#fff;font-size:56px;line-height:1}
+.cu{position:absolute;width:310px;height:295px}.cu.mad{animation:sk .2s infinite alternate}
+#mev{inset:0;pointer-events:none}#mev.dark{background:#050818d0}#mev.rain{background:repeating-linear-gradient(105deg,#bfe0ff00 0 26px,#bfe0ff70 26px 29px),#1a2a5a66;background-size:200% 200%;animation:rn .5s linear infinite}@keyframes rn{to{background-position:-60px 220px}}
+.evb{position:absolute;left:460px;top:200px;width:1000px;padding:18px 30px;border-radius:30px;background:#e0392f;color:#fff;text-align:center}.evb b{display:block;font-size:70px;line-height:1.2}.evb span{font-size:38px}
+.mky{position:absolute;left:760px;top:380px;width:400px;animation:j .35s infinite alternate}
+.pop{position:absolute;font-size:64px;text-shadow:0 3px 10px #10183f;white-space:nowrap;animation:up 1.5s forwards}@keyframes up{to{transform:translateY(-90px);opacity:0}}
+#pz{inset:0;background:#10243fb8;color:#fff;font-size:120px;display:flex;align-items:center;justify-content:center;z-index:9}
+#pn{width:360px;flex:none}
+#corner{position:absolute;right:12px;top:12px;z-index:5;display:flex;gap:8px}
+#corner{transition:opacity .4s}#corner.hide{opacity:0;pointer-events:none}
+.dim .t1,.dim .t2{color:#fff;text-shadow:0 3px 12px #10243f}
+#corner button{height:44px;padding:0 14px;border:0;border-radius:22px;background:#12304acc;color:#fff;font-size:15px}
+#qr{position:absolute;inset:0;z-index:20;background:#10243fd9;display:flex;align-items:center;justify-content:center;padding:16px}
+#qr>div{background:var(--paper);border-radius:28px;padding:24px;width:min(420px,100%);text-align:center}
+#qr svg{width:min(280px,48vh);height:auto;display:block;margin:12px auto}
+#qr p{margin:0 0 14px;font-weight:500}#qr .b{width:100%}
+[hidden]{display:none!important}
+@media (max-aspect-ratio:1/1){body{flex-direction:column}#box{flex:none;height:56.25vw}#pn{width:auto;flex:1}#corner{top:6px;right:6px}#corner button{height:36px;font-size:13px;padding:0 10px}}
+</style>
+</head>
+<body>
+<div id="box"><div id="st"></div>
+<div id="corner"><button type="button" id="bp">隱藏控制</button><button type="button" id="bh" hidden>主持人掃碼</button><button type="button" id="bf">全螢幕</button></div>
+<div id="qr" role="dialog" aria-modal="true" hidden></div></div>
+<aside id="pn" class="panel" aria-label="主持人控制"></aside>
+<script src="vendor/qrcode.js"></script>
+<script src="questions.js"></script>
+<script src="controls.js"></script>
+<script src="market-sim.js"></script>
+<script src="market.js"></script>
+<script src="screen.js"></script>
+</body>
+</html>

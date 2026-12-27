@@ -1,0 +1,9 @@
+{
+  "name": "forest-talk",
+  "version": "1.0.0",
+  "description": "森林說說看 — 用說的家族小遊戲：你說我猜、聽我說釣魚、故事接龍",
+  "main": "server/index.js",
+  "scripts": { "start": "node server/index.js", "test": "node test/flow.test.js && node test/market.test.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}
