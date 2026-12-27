@@ -15,19 +15,33 @@ function onMsg(m) {
   if (m.t === 'hosted') { const o = store.get('party-host') || {}; store.set('party-host', { code: m.code, token: m.token, at: Date.now() }); if (o.code !== m.code) { const q = store.get('party-qs'); if (q) H('qs', q); } if (location.search) history.replaceState(0, '', '/screen'); return; }
   if (m.t === 'pair') return showPair(m.key);
   if (m.t === 'err') { alert(t(m.msg)); return; }
-  if (m.t === 'full') { const old = S; S = m; if (m.g) G = m.g; hostUI(old); remoteUI(old); $('#lost').hidden = true; render(old); return; }
-  if (m.t === 'g' && S && S.ph === 'play') { G = m.g; if (cur && cur.up) cur.up(G); }
+  if (m.t === 'full') { const old = S; S = m; if (m.g) G = m.g; musUI(); hostUI(old); remoteUI(old); $('#lost').hidden = true; render(old); return; }
+  if (m.t === 'g' && S && S.ph === 'play') { G = m.g; if (cur && cur.up) cur.up(G); tune(); }
 }
-const tune = () => S && Snd.music(S.pause ? null : S.ph === 'play' ? (S.game === 'nian' ? 'boss' : S.game === 'few' ? 'lobby' : 'play') : ['lobby', 'teams', 'ready'].includes(S.ph) ? 'lobby' : null);
+// 配樂：舞龍跟著倒數走，大熊回頭就靜音；打年獸剩 45 秒或血剩兩成換決戰曲
+let rage = false;
+function tune() {
+  if (!S) return; const p = S.ph, g = p === 'play' ? G : null; Snd.hush(!!g && !S.pause && S.game === 'dragon' && g.st === 'look');
+  if (p !== 'play' || S.prac) rage = false;
+  if (S.pause) return Snd.track(null);
+  if (p === 'intro') { Snd.track('how'); Snd.prep('practice'); } else if (p === 'final') Snd.track('party');
+  else if (p === 'official' || p === 'count') { Snd.track(null); Snd.prep(S.prac ? 'practice' : S.game); }
+  else if (p !== 'play') Snd.track('lobby');
+  else if (!g) return; else if (S.prac) Snd.track(g.over ? null : 'practice');
+  else if (S.game === 'dragon') Snd.track('dragon', () => 90 - G.left);
+  else if (S.game === 'nian') { if (g.over) return Snd.track(null); if (g.left < 80) Snd.prep('nianfinal'); if (g.left <= 45 || g.hp <= g.max * 0.2) rage = true; if (rage) Snd.track('nianfinal', () => Math.max(0, 45 - G.left)); else Snd.track('nian', () => 180 - G.left); }
+  else Snd.track('few');
+}
 function render(old) {
   if (S.ph !== 'intro') { TutScene.stop(); Film.stop(); }
+  stage.dataset.ph = S.ph;
   const k = [S.code, S.ph, S.prac, S.game, S.ph === 'count' ? S.cd : '', S.ph === 'result' ? S.played.length : ''].join();
   if (S.ph === 'lobby' && old && old.ph === 'lobby' && S.players.length > old.players.length) Snd.join();
   if (k !== key) {
     key = k; fx.textContent = ''; stage.className = S.game === 'nian' && ['intro', 'ready', 'official', 'count', 'play'].includes(S.ph) ? 'boss' : ''; view.innerHTML = '';
-    cur = ({ lobby, teams, intro, ready, official, count, play, result, final })[S.ph](); tune();
+    cur = ({ lobby, teams, intro, ready, official, count, play, result, final })[S.ph]();
   }
-  if (S.ph === 'play' && S.prac && !$('.prac')) view.insertAdjacentHTML('beforeend', ribbon()); if (cur && cur.sync) cur.sync(old); if (S.ph === 'play' && G && cur.up) cur.up(G, S.ev);
+  if (S.ph === 'play' && S.prac && !$('.prac')) view.insertAdjacentHTML('beforeend', ribbon()); if (cur && cur.sync) cur.sync(old); if (S.ph === 'play' && G && cur.up) cur.up(G, S.ev); tune();
 }
 // ---------- 主持人控制：右下角暫停鍵，暫停後出現大按鈕 ----------
 const LIVE = ['intro', 'official', 'count', 'play']; let sure = null;
@@ -77,7 +91,7 @@ const gameBtns = () => { const nx = ORDER.find((g) => !S.played.includes(g)); re
 const bindG = () => view.querySelectorAll('[data-game]').forEach((b) => { b.onclick = () => H('game', { g: b.dataset.game }); });
 function teams() {
   const ts = live(); view.innerHTML = `<div class="kai t h1">${bi('找到你的隊友！')}</div><div class="sub">${bi('看手機上的隊名和顏色，跟隊友坐在一起')}</div><div class="grid ${ts.length <= 3 ? 'few-t' : ''}">${ts.map((t0, i) => `<div class="tc" style="--c:${TEAMS[t0][1]};animation-delay:${i * 0.09}s"><h3>${tb(t0)}</h3><div class="m">${mem(t0).map((p) => `<div class="${p.bot ? 'bot' : ''}"><img src="${spr(p.animal, 'idle')}" alt="">${esc(p.name)}</div>`).join('')}</div></div>`).join('')}</div><div class="foot"><button class="btn s" data-h="split">${t('重新分隊')}</button>${gameBtns()}${S.played.length ? `<button class="btn s" data-h="final">${t('公布總冠軍')}</button>` : ''}</div>`;
-  bindG(); Film.preload(ORDER.find((g) => !S.played.includes(g)) || 'few'); Snd.good(); const r0 = JSON.stringify(S.roster); return { sync() { if (JSON.stringify(S.roster) !== r0) { key = ''; view.innerHTML = ''; cur = teams(); key = [S.code, S.ph, S.game, '', ''].join(); } } };
+  bindG(); Film.preload(ORDER.find((g) => !S.played.includes(g)) || 'few'); Snd.sting('s_teams', Snd.good); const r0 = JSON.stringify(S.roster); return { sync() { if (JSON.stringify(S.roster) !== r0) { key = ''; view.innerHTML = ''; cur = teams(); key = [S.code, S.ph, S.game, '', ''].join(); } } };
 }
 function intro() { // 動畫說明
   TutScene.stop(); const g = GAME[S.game]; let at = -1;
@@ -86,7 +100,7 @@ function intro() { // 動畫說明
   return { sync() { if (S.ev === 'step' || at !== S.step) { at = S.step; const x = TUT[S.game][at]; $('#sn').textContent = `${at + 1} / ${S.steps}`; $('#cp').innerHTML = bi(x[1]); $('#mk').innerHTML = demo(x[0]); $('.dots').innerHTML = TUT[S.game].map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join(''); fx.textContent = ''; TutScene.stop(); if (!Film.play($('#scene'), S.game, at)) TutScene.play($('#scene'), S.game, at); } } };
 }
 function ready() { Snd.good(); const a = ['sheep', 'cat', 'panda', 'fox', 'pig', 'penguin', 'rabbit', 'frog']; view.innerHTML = `<div class="kai t h1" style="font-size:96px">${bi('試玩結束，都學會了嗎？')}</div><div class="rdy">${a.map((x, i) => `<img src="${spr(x, i % 2 ? 'idle' : 'cheer')}" alt="" style="animation-delay:-${i * 0.13}s">`).join('')}</div><div class="cap" style="top:690px"><div>${bi('接下來是正式比賽，會計分！')}</div></div><div class="foot" style="bottom:60px"><button class="btn s" data-h="tut">${t('再看一次說明')}</button><button class="btn s" data-h="try">${t('再試玩一次')}</button><button class="btn g" data-h="go" style="font-size:56px;padding:22px 80px">${t('正式開始！')}</button></div>`; return {}; }
-function official() { view.innerHTML = `<div class="rays"></div><div class="ann kai t">${bi('正式比賽開始！')}</div><div class="off2">${bi(GAME[S.game].name)}</div><div class="off3">${bi('現在開始計分！')}</div>`; Snd.win(); confetti(140); return {}; }
+function official() { view.innerHTML = `<div class="rays"></div><div class="ann kai t">${bi('正式比賽開始！')}</div><div class="off2">${bi(GAME[S.game].name)}</div><div class="off3">${bi('現在開始計分！')}</div>`; Snd.sting('s_official', Snd.win); confetti(140); return {}; }
 function count() { const w = S.prac ? '試玩開始！' : '開始！'; view.innerHTML = `${S.prac ? ribbon() : ''}<div id="cd" class="kai t"><span>${S.cd > 0 ? S.cd : bi(w)}</span></div>`; if (!S.cd) $('#cd').style.fontSize = '260px'; if (S.cd) Snd.beat(3 - S.cd); else Snd.gong(); return {}; }
 const ribbon = () => `<div class="prac">${t('試玩中，不計分')}${LANG.cur === 'both' ? ' · ' + EN['試玩中，不計分'] : ''}</div>`;
 const clock = (s) => { const n = Math.ceil(s); return n >= 60 ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` : String(n); };
@@ -145,7 +159,7 @@ function nianV() {
     for (const v of g.ev) {
       if (v[0] === 'f') shoot(v[1], v[2], v[3], v[4], g);
       else if (v[0] === 'b') { Snd.flame(); const mx = 1000 - 40 + g.bx * U, my = 555; for (const k of [...v[1], ...v[2]]) { const [x, y] = pos[k]; for (let i = 0; i < 7; i++) setTimeout(() => anim('fire', mx, my, [{ transform: 'scale(.4)', opacity: 1 }, { transform: `translate(${x - mx + (Math.random() - 0.5) * 90}px,${y + 70 - my}px) scale(1.7)`, opacity: 0.9, offset: 0.8 }, { transform: `translate(${x - mx}px,${y + 90 - my}px) scale(2.1)`, opacity: 0 }], 520), i * 60); } for (const k of v[2]) setTimeout(() => anim('dmg', pos[k][0], pos[k][1], [{ transform: 'translate(-50%,0) scale(.6)' }, { transform: 'translate(-50%,-80%) scale(1)', opacity: 1, offset: 0.7 }, { transform: 'translate(-50%,-110%)', opacity: 0 }], 1100, t('擋住了！')), 480); }
-      else if (v[0] === 'w' || v[0] === 'l') { over = 1; $('#glow').hidden = true; view.querySelectorAll('.ring').forEach((r) => { r.hidden = true; }); if (v[0] === 'w') { beast.classList.remove('rage'); beast.classList.add('hurt', 'ko'); beast.style.transform = `translateX(${g.bx * U}px) translateY(60px) rotate(12deg) scale(.86)`; big('打倒年獸了！', 5000); Snd.win(); confetti(220); } else { beast.classList.add('ko'); big('年獸跑掉了！', 5000); Snd.bad(); beast.style.transform = 'translateX(1500px)'; } }
+      else if (v[0] === 'w' || v[0] === 'l') { over = 1; $('#glow').hidden = true; view.querySelectorAll('.ring').forEach((r) => { r.hidden = true; }); if (v[0] === 'w') { beast.classList.remove('rage'); beast.classList.add('hurt', 'ko'); beast.style.transform = `translateX(${g.bx * U}px) translateY(60px) rotate(12deg) scale(.86)`; big('打倒年獸了！', 5000); if (S.prac) Snd.win(); else Snd.sting('s_win', Snd.win); confetti(220); } else { beast.classList.add('ko'); big('年獸跑掉了！', 5000); Snd.sting('s_lose', Snd.bad); beast.style.transform = 'translateX(1500px)'; } }
     }
     if (over && !g.ev.some((v) => v[0] === 'w' || v[0] === 'l')) { beast.style.transform = g.over === 1 ? `translateX(${g.bx * U}px) translateY(60px) rotate(12deg) scale(.86)` : 'translateX(1500px)'; }
   } };
@@ -157,20 +171,22 @@ function result() {
   const r = S.result, n = r.rows.length, rh = Math.min(n <= 5 ? 128 : 96, (r.awards.length ? 660 : 720) / n - 9); const title = r.game === 'nian' ? bi(r.win ? '年獸被打倒了！' : '年獸跑掉了，下次再戰') : bi('{0} 成績', GAME[r.game].name);
   view.innerHTML = `<div class="kai t h1">${title}</div><div class="sub">${bi(r.mul > 1 ? '這一關分數加倍' : '名次換成積分，累計到總冠軍')}</div><div class="rows" style="--rh:${rh}px">${r.rows.map((x, i) => `<div class="row" style="--c:${TEAMS[x.t][1]};animation-delay:${(n - i) * 0.12}s"><span class="n kai">${x.rank}</span>${tag(x.t)}<span class="an">${mem(x.t).map((p) => `<img src="${spr(p.animal, x.rank <= 3 ? 'cheer' : 'idle')}" alt="">`).join('')}</span><span class="l">${esc(lab(x.label))}</span><span class="p">+${x.pt}</span></div>`).join('')}</div>${r.awards.length ? `<div class="aw">${r.awards.map(([k, b, u]) => `<div>${t(k)}${LANG.cur === 'both' ? ' ' + EN[k] : ''} <b>${esc(b.name)}</b> ${b.v} ${t(u)}</div>`).join('')}</div>` : ''}<div class="foot">${gameBtns()}<button class="btn ${S.played.length && ORDER.every((g) => S.played.includes(g)) ? 'g' : 's'}" data-h="final">${t('公布總冠軍')}</button></div>`;
   view.insertAdjacentHTML('beforeend', `<button class="btn s rematch" id="rm">${t('重賽，這次不算分')}</button>`); { const b = $('#rm'); let ok = false; b.onclick = () => { if (ok) return H('redo'); ok = true; b.textContent = t('再按一次確認'); setTimeout(() => { ok = false; b.textContent = t('重賽，這次不算分'); }, 4000); }; }
-  bindG(); { const nx = ORDER.find((g) => !S.played.includes(g)); if (nx) Film.preload(nx); } Snd.win(); confetti(90); return {};
+  bindG(); { const nx = ORDER.find((g) => !S.played.includes(g)); if (nx) Film.preload(nx); } Snd.sting('s_rank', Snd.win); confetti(90); return {};
 }
 function final() {
   const rk = S.rank, one = rk.filter((x) => x.rank === 1), top = rk.slice(0, 3), P3 = [[740, 330], [250, 250], [1230, 190]];
   view.innerHTML = `<div class="kai t h1" style="font-size:112px">${one.length > 2 ? bi('並列總冠軍！') : one.length > 1 ? `${t('總冠軍 {0}！', one.map((x) => tn(x.t)).join(' & '))}` : bi('總冠軍 {0}！', TEAMS[one[0].t][0])}</div>${top.map((x, i) => `<div class="pod" style="left:${P3[i][0] - (rk.length > 3 ? 150 : 0)}px"><div class="z">${mem(x.t).slice(0, 5).map((p) => `<img src="${spr(p.animal, 'cheer')}" alt="">`).join('')}</div>${tag(x.t)}<div class="bx kai" style="height:${P3[i][1]}px">${x.rank}<div class="s">${t('{0} 分', x.total)}</div></div></div>`).join('')}${rk.length > 3 ? `<div class="pill rest">${rk.slice(3).map((x) => `<div><span>${x.rank}　${tb(x.t)}</span><span>${t('{0} 分', x.total)}</span></div>`).join('')}</div>` : ''}<div class="foot"><button class="btn s" data-h="split2">${t('同一批人重新分隊')}</button><button class="btn g" data-h="lobby">${t('回到等待室')}</button></div>`;
-  Snd.win(); confetti(260); const iv = setInterval(() => { if (S.ph !== 'final') clearInterval(iv); else confetti(60); }, 3500); return {};
+  confetti(260); const iv = setInterval(() => { if (S.ph !== 'final') clearInterval(iv); else confetti(60); }, 3500); return {};
 }
 // ---------- 操作 ----------
 document.addEventListener('click', (e) => { Snd.start(); tune(); keepAwake(); const b = e.target.closest('[data-h]'); if (!b) return; const a = b.dataset.h; if (a === 'split' && S && S.played.length && !confirm(t('重新分隊會把目前的分數歸零，確定嗎？'))) return; if (a === 'split2') { H('lobby'); setTimeout(() => H('split'), 150); return; } H(a); });
 $('#bRem').onclick = askPair;
 $('#hold').onclick = () => H('pause', { on: true });
+const MUS = ['音樂：關', '音樂：小', '音樂：中', '音樂：大'], musUI = () => { if (!S) return; $('#bMus').textContent = t(MUS[S.mus]); Snd.level(S.mus); };
+$('#bMus').onclick = () => S && H('mus', { v: [2, 0, 3, 1][S.mus] });
 $('#bSnd').onclick = () => { $('#bSnd').textContent = t(Snd.toggle() ? '聲音：開' : '聲音：關'); };
 const LN = { both: '中英並列', zh: '中文', en: 'English' }, NX = { both: 'zh', zh: 'en', en: 'both' };
-function chrome() { stage.dataset.lang = LANG.cur; staticText(); $('#bLang').textContent = LN[LANG.cur]; $('#bSnd').textContent = t(Snd.on ? '聲音：開' : '聲音：關'); if (S) { hostUI(null); remoteUI(null); } document.documentElement.lang = LANG.cur === 'en' ? 'en' : 'zh-Hant'; }
+function chrome() { stage.dataset.lang = LANG.cur; staticText(); $('#bLang').textContent = LN[LANG.cur]; $('#bSnd').textContent = t(Snd.on ? '聲音：開' : '聲音：關'); if (S) { musUI(); hostUI(null); remoteUI(null); } document.documentElement.lang = LANG.cur === 'en' ? 'en' : 'zh-Hant'; }
 $('#bLang').onclick = () => { LANG.cur = NX[LANG.cur]; try { localStorage.setItem(LK, LANG.cur); } catch (e) { /* 私密瀏覽 */ } chrome(); if (S) { key = ''; render(S); } }; chrome();
 $('#bFull').onclick = () => { const d = document, el = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) f.call(el); } };
 let hideT; const showBar = () => { const b = $('#bar'); b.classList.remove('off'); clearTimeout(hideT); hideT = setTimeout(() => { if (S && LIVE.includes(S.ph) && S.ph !== 'intro') b.classList.add('off'); }, 3000); }; ['pointermove', 'pointerdown', 'keydown'].forEach((x) => addEventListener(x, showBar)); showBar();

@@ -12,7 +12,7 @@ body{background:#4a0a0d}
 .pill{position:absolute;background:#2a0b0be8;border:3px solid #f0c464;border-radius:26px;font-weight:900}
 .btn{background:#e08a1c;box-shadow:0 8px 0 #7a3f06;border-radius:28px;padding:18px 44px;font-size:42px;font-weight:900;color:#fff;white-space:nowrap}.btn:active{transform:translateY(5px);box-shadow:0 3px 0 #7a3f06}.btn.g{background:#2f8f4a;box-shadow:0 8px 0 #17522a}.btn.s{background:#ffffff26;box-shadow:none;border:3px solid #ffffff66;font-size:30px;padding:12px 28px}.btn.done{opacity:.75}
 .name{background:var(--c);border:3px solid #fff;border-radius:99px;padding:1px 16px;font-size:26px;font-weight:900;white-space:nowrap;color:#fff}
-#bar{position:absolute;right:16px;bottom:12px;display:flex;gap:8px;z-index:80;transition:opacity .4s}#bar button{background:#200707d0;border:2px solid #ffffff55;border-radius:16px;padding:8px 16px;font-size:23px;font-weight:700;color:#fff}#bar.off{opacity:0;pointer-events:none}
+#bar{position:absolute;right:16px;bottom:8px;display:flex;gap:6px;z-index:80;transition:opacity .4s}#bar button{background:#200707d0;border:2px solid #ffffff55;border-radius:14px;padding:6px 11px;font-size:20px;font-weight:700;color:#fff}#bar.off{opacity:0;pointer-events:none}
 #paused{position:absolute;inset:0;background:#2a0b0bcc;display:grid;place-items:center;font-size:150px;color:#ffe08a;z-index:70}#lost{position:absolute;left:50%;top:0;transform:translateX(-50%);background:#fff;color:#b01a12;font-size:32px;font-weight:900;padding:10px 40px;border-radius:0 0 24px 24px;z-index:90}
 /* 等待室 */
 #qr{position:absolute;left:1386px;top:44px;width:452px;height:452px;background:#fff;border-radius:30px;padding:26px;box-shadow:0 0 0 8px #f0c464}#qr svg{display:block;width:100%;height:100%}
@@ -84,3 +84,8 @@ body{background:#4a0a0d}
 #paused{display:block;font-size:inherit;color:#fff}.pz{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center}.pz>.kai{font-size:140px;line-height:1.1}.pz>.kai .en{font-size:.36em;-webkit-text-stroke-width:8px}.pz .n{font-size:380px}.pz p{font-size:36px;font-weight:800;color:#ffe3b0}.pz .btn{line-height:1.15}.pz .go{font-size:66px;padding:22px 150px}.pz .rw{display:flex;gap:26px;margin-top:14px}.pz .rw .btn{font-size:40px;padding:18px 44px;min-width:360px;min-height:112px}.pz .btn .en{font-size:.62em}
 .btn.o{background:#d9781a}.btn.r{background:#c5281c;box-shadow:0 8px 0 #6b0f08}.rematch{position:absolute;left:40px;top:40px;font-size:25px!important}
 #bRem.on{background:#1f7a3ae0!important;border-color:#8fe08a!important}.foot.tut{right:560px}
+
+/* 右下角工具列不要壓到主要按鈕：分隊、成績、頒獎移到右上角；英文字比較長，另外讓位 */
+[data-ph=teams] #bar,[data-ph=result] #bar,[data-ph=final] #bar{bottom:auto;top:16px;width:350px;flex-wrap:wrap;justify-content:flex-end}
+[data-ph=lobby][data-lang=en] .foot{right:700px}
+.foot.tut{right:640px}[data-lang=en] .foot.tut{right:760px;gap:12px}[data-lang=en] .foot.tut .btn{font-size:26px;padding:14px 20px}

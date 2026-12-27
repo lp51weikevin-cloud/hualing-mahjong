@@ -40,10 +40,12 @@ const VIEW = {
   result: () => st(t('這關結束'), gn(S.game)) + games() + B('final', t('公布總冠軍'), ORDER.every((g) => S.played.includes(g)) ? 'g' : 'y') + B('redo', t('重賽，這次不算分'), 's', {}, true),
   final: () => st(t('頒獎中'), t('謝謝參加！')) + B('lobby', t('回到等待室'), 'g big', {}, true),
 };
+const MUS = ['音樂：關', '音樂：小', '音樂：中', '音樂：大'], vol = () => B('mus', t(MUS[S.mus]), 's', { v: [2, 0, 3, 1][S.mus] });
 function draw() {
   warn(S.scr ? null : '大螢幕沒有連線，請檢查投影的電腦'); let h;
   if (S.pause) h = S.rs ? st(t('準備繼續'), gn(S.game), String(S.rs)) + B('pause', t('暫停'), 'y big', { on: true }) : st(t('暫停中'), gn(S.game)) + B('pause', t('繼續'), 'g big', { on: false }) + danger() + (S.ph === 'play' ? B('skip', t(S.prac ? '結束試玩' : '直接結算'), 's', {}, !S.prac) : '');
   else h = VIEW[S.ph]();
+  h += vol();
   // 時間單獨更新，按鈕不重建，手指按著時才不會漏掉
   if (h !== last) { last = h; const y = app.scrollTop; app.innerHTML = h; app.scrollTop = y; }
   const tm = $('#tm'); if (tm) tm.textContent = S.rs ? S.rs : clock(S.left || 0);

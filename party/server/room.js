@@ -12,7 +12,7 @@ const SEAT = 180, TALK = 90, AWARD = 120; // 估計秒數：分隊後找隊友�
 const LIVE = ['intro', 'official', 'count', 'play']; // 可以暫停、重來、停止的階段
 const RESUME = 3; // 按繼續後倒數幾秒才真的開始
 // 遙控器能做的事（踢人、改題目只能在大螢幕）
-const REMOTE = ['cfg', 'split', 'lobby', 'game', 'go', 'try', 'tut', 'step', 'pause', 'redo', 'stop', 'skip', 'final'];
+const REMOTE = ['cfg', 'split', 'lobby', 'game', 'go', 'try', 'tut', 'step', 'pause', 'redo', 'stop', 'skip', 'final', 'mus'];
 const id = (n = 9) => crypto.randomBytes(n).toString('base64url');
 const cleanName = (s) => Array.from(String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim()).slice(0, 8).join('');
 
@@ -20,7 +20,7 @@ class Room {
   constructor(code) {
     this.code = code; this.hostToken = id(18); this.players = new Map(); this.roster = {}; this.screens = new Set(); this.remotes = new Set(); this.remoteToken = id(18); this.pairKey = null; this.acR = 0; this.began = 0;
     this.phase = 'lobby'; this.mode = 'auto'; this.count = 0; this.game = null; this.gameName = null; this.prac = false; this.step = 0; this.played = []; this.total = {}; this.result = null;
-    this.paused = false; this.rs = 0; this.custom = []; this.useBank = true; this.dirty = new Set(); this.all = null; this.full = true; this.acc = { s: 0, p: 0 }; this.idle = 0; this.created = Date.now();
+    this.mus = 2; this.paused = false; this.rs = 0; this.custom = []; this.useBank = true; this.dirty = new Set(); this.all = null; this.full = true; this.acc = { s: 0, p: 0 }; this.idle = 0; this.created = Date.now();
   }
   get questions() { const q = [...this.custom, ...(this.useBank ? BANK : [])]; return q.length >= 1 ? q : BANK; }
   // ---- 名單 ----
@@ -75,7 +75,7 @@ class Room {
   remote(m) { if (REMOTE.includes(m.a) && m.ph === this.phase) this.host(m); } // 畫面已經換了的舊指令不算
   remoteState() {
     const hs = this.humans();
-    return { t: 'rs', ...this.common(), code: this.code, mode: this.mode, count: this.count, auto: this.autoCount(), n: hs.length, on: hs.filter((p) => p.conn).length, played: this.played, teams: this.liveTeams().length, left: this.phase === 'play' && this.game ? Math.max(0, Math.ceil(this.game.over ? 0 : this.game.left)) : null, scr: this.screens.size, ...this.timing() };
+    return { t: 'rs', ...this.common(), mus: this.mus, code: this.code, mode: this.mode, count: this.count, auto: this.autoCount(), n: hs.length, on: hs.filter((p) => p.conn).length, played: this.played, teams: this.liveTeams().length, left: this.phase === 'play' && this.game ? Math.max(0, Math.ceil(this.game.over ? 0 : this.game.left)) : null, scr: this.screens.size, ...this.timing() };
   }
   // ---- 時間預估（秒）：照遊戲設定的上限算，中間加上主持人講話、看成績的時間 ----
   gameSecs(g) { return TUT[g].reduce((a, b) => a + b, 0) + 10.8 + GAMES[g].secs[0] + GAMES[g].secs[1]; }
@@ -99,6 +99,7 @@ class Room {
       this.push('cfg');
     } else if (a === 'qs' && Array.isArray(m.qs)) {
       this.custom = m.qs.slice(0, 60).filter((q) => Array.isArray(q) && (q.length === 3 || q.length === 6)).map((q) => q.map((x, i) => Array.from(String(x).trim()).slice(0, i > 3 || /^[\x00-\x7f]*$/.test(String(x)) ? (i % 3 ? 22 : 70) : i === 3 ? 70 : i ? 10 : 30).join(''))).filter((q) => q.every(Boolean)); this.useBank = m.bank !== false; this.full = true;
+    } else if (a === 'mus' && Number.isInteger(m.v) && m.v >= 0 && m.v <= 3) { this.mus = m.v; this.full = true; // 配樂音量：0 關、1 小、2 中、3 大
     } else if (a === 'split' && (this.phase === 'lobby' || this.phase === 'teams')) { if (this.phase === 'lobby') this.began = Date.now(); this.split(); }
     else if (a === 'lobby') { for (const p of [...this.players.values()]) if (p.bot) this.players.delete(p.id); else p.team = null; this.roster = {}; this.clear(); this.phase = 'lobby'; this.began = 0; this.push('lobby'); }
     else if (a === 'game' && GAMES[m.g] && ['teams', 'result', 'intro', 'ready', 'final'].includes(this.phase)) { this.gameName = m.g; this.game = null; this.prac = false; this.startTut(0); }
@@ -158,7 +159,7 @@ class Room {
   }
   ranking() { const ts = this.liveTeams().sort((a, b) => this.total[b] - this.total[a]), out = []; ts.forEach((t, i) => out.push({ t, total: this.total[t], rank: i && this.total[t] === this.total[ts[i - 1]] ? out[i - 1].rank : i + 1 })); return out; }
   screenFull(ev) {
-    return { t: 'full', ev, ...this.common(), rem: this.remotes.size, code: this.code, mode: this.mode, count: this.count, auto: this.autoCount(), played: this.played, nq: this.custom.length, bank: this.useBank ? 1 : 0,
+    return { t: 'full', ev, ...this.common(), mus: this.mus, rem: this.remotes.size, code: this.code, mode: this.mode, count: this.count, auto: this.autoCount(), played: this.played, nq: this.custom.length, bank: this.useBank ? 1 : 0,
       players: [...this.players.values()].map((p) => ({ id: p.id, name: p.name, animal: p.animal, team: this.phase === 'lobby' ? p.want : p.team, bot: p.bot ? 1 : 0, on: p.conn || p.bot ? 1 : 0 })), roster: this.roster, total: this.total, result: this.phase === 'result' ? this.result : null, rank: this.liveTeams().length ? this.ranking() : [], g: this.phase === 'play' && this.game ? this.game.screen() : null };
   }
   sendScreens(o) { if (!this.screens.size) return; const s = JSON.stringify(o); for (const c of this.screens) c.raw(s); }

@@ -5,7 +5,7 @@ const { WebSocketServer } = require('ws');
 const { Hub } = require('./room.js');
 const PUBLIC = path.join(__dirname, '..', 'public'), PORT = Number(process.env.PORT || 3100);
 const hub = new Hub();
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const PAGES = { '/': 'index.html', '/screen': 'screen.html', '/p': 'play.html', '/host': 'host.html' };
 const cache = new Map();
 function file(rel) {
