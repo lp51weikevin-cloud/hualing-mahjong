@@ -104,3 +104,9 @@ body{background:#1f2b4e}
 #bLang{background:#1f2b4ed0!important}.foot.tut{right:690px;gap:16px;padding-left:40px}.foot.tut .btn{font-size:28px;padding:12px 22px}.chip .name small{margin-left:.5em}
 #stage:not([data-ph=lobby]):not([data-ph=play]) #room:after{background:linear-gradient(#1f2b4eaa,#1f2b4e33 45%,#1f2b4e66)}#stage[data-ph=final] #room:after,#stage[data-ph=official] #room:after,#stage[data-ph=count] #room:after{background:linear-gradient(#1f2b4e88,#1f2b4e00 40%)}
 [data-ph=play] .prac{left:34%}.boss[data-ph=play] .prac{left:50%}
+/* 娃娃下面的玩家名字 */
+.pod .z>div{position:relative;display:flex;flex-direction:column;align-items:center}.pod .z>div b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#26345ce6;border-radius:99px;padding:0 9px;font-size:22px;line-height:1.35;margin:-8px 0 14px;z-index:2}.pod .z .bot b,.mn.bot{opacity:.65}
+.mn{position:absolute;transform:translateX(-50%);max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#26345ce0;border-radius:99px;padding:0 8px;line-height:1.3;pointer-events:none}
+[data-ph=lobby]:not([data-lang=en]) .foot{right:440px}
+.pod.many .z>div b{font-size:18px;padding:0 5px;max-width:none}
+[data-ph=lobby][data-lang=en] .foot{gap:16px;padding-left:24px}[data-ph=lobby][data-lang=en] .foot .btn.s{font-size:25px;padding:12px 18px}[data-ph=lobby][data-lang=en] .foot .btn.g{font-size:36px;padding:16px 28px}

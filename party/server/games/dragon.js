@@ -25,21 +25,23 @@ class Dragon {
     if (m.a === 'down') {
       this.hold.add(p.id);
       // 變紅之後才按下去算犯規；變紅之前按、只是訊息晚到的，照一般放手時間判斷
-      if (this.st === 'look') { if (m.k === this.lookNo) this.caught(p.team); else this.pend.set(p.id, this.t); }
+      if (this.st === 'look') { if (m.k === this.lookNo) this.caught(p.team, p); else this.pend.set(p.id, this.t); }
     } else if (m.a === 'up') {
       if (!this.hold.delete(p.id)) return;
       if (this.st === 'look' && this.pend.has(p.id)) {
         this.pend.delete(p.id);
         // 變紅前就放手、只是訊息晚到（k 還是舊的）不算犯規
         const dt = m.k !== this.lookNo ? 0 : Number.isFinite(m.dt) ? m.dt / 1000 : 2.2 - this.sleft;
-        if (dt > GRACE) this.caught(p.team);
+        if (dt > GRACE) this.caught(p.team, p);
       }
     }
     this.room.teamPush(p.team);
   }
-  caught(t) {
-    const d = this.d[t]; if (d.fin || this.judged.has(t) || this.t < 0.1) return;
-    this.judged.add(t); d.pos = Math.max(0, d.pos - BACK); d.caught++; d.hit = 2.2; this.room.teamPush(t);
+  caught(t, p) {
+    const d = this.d[t]; if (d.fin || this.t < 0.1) return;
+    // 點名：離線或沒在玩、由電腦代班的真人不點名，那不是他按的
+    if (!this.judged.has(t)) d.who = []; if (p && (p.bot || !p.auto) && !d.who.includes(p.id)) d.who.push(p.id);
+    if (this.judged.has(t)) return; this.judged.add(t); d.pos = Math.max(0, d.pos - BACK); d.caught++; d.hit = 2.2; this.room.teamPush(t);
   }
   tick(dt) {
     this.t += dt; this.left -= dt; this.sleft -= dt;
@@ -49,7 +51,7 @@ class Dragon {
       let plan = this.botPlan.get(p.id);
       if (!plan) { const human = this.room.members(p.team).some((q) => !q.auto); plan = { on: rnd(0.15, 0.9), off: Math.random() < (human ? 0.008 : 0.022) ? 0.9 : rnd(-0.35, 0.3) }; this.botPlan.set(p.id, plan); }
       if (this.st === 'go') { if (this.dur - this.sleft > plan.on && this.sleft > -plan.off) this.hold.add(p.id); else this.hold.delete(p.id); if (this.sleft <= -plan.off) this.hold.delete(p.id); }
-      else if (this.hold.has(p.id) && 2.2 - this.sleft >= plan.off) { this.hold.delete(p.id); this.pend.delete(p.id); if (plan.off > GRACE) this.caught(p.team); }
+      else if (this.hold.has(p.id) && 2.2 - this.sleft >= plan.off) { this.hold.delete(p.id); this.pend.delete(p.id); if (plan.off > GRACE) this.caught(p.team, p); }
     }
     for (const t of teams) {
       const d = this.d[t]; if (d.hit > 0) d.hit -= dt;
@@ -59,7 +61,7 @@ class Dragon {
       if (d.pos >= 100) { d.pos = 100; d.fin = ++this.fins; d.at = this.t; this.room.teamPush(t); this.room.push('fin'); }
     }
     if (this.st === 'look' && 2.2 - this.sleft > LATE) { // 一直沒放開的人
-      for (const [id] of this.pend) { const p = this.room.players.get(id); if (p && this.hold.has(id)) this.caught(p.team); }
+      for (const [id] of this.pend) { const p = this.room.players.get(id); if (p && this.hold.has(id)) this.caught(p.team, p); }
       this.pend.clear();
     }
     if (this.sleft <= 0) { if (this.st === 'go') { if (this.fake) this.go(); else this.look(); } else this.go(); }
@@ -71,7 +73,7 @@ class Dragon {
   skip() { this.left = 0; }
   chant() { return this.st === 'go' ? Math.min(4, Math.floor((1 - Math.max(0, this.sleft) / this.dur) * 4.4)) : 5; }
   screen() {
-    const d = {}; for (const t of this.room.liveTeams()) { const x = this.d[t]; d[t] = [Math.round(x.pos * 10) / 10, this.held(t), x.fin, x.hit > 0 ? 1 : 0]; }
+    const d = {}; for (const t of this.room.liveTeams()) { const x = this.d[t]; d[t] = [Math.round(x.pos * 10) / 10, this.held(t), x.fin, x.hit > 0 ? 1 : 0]; if (x.hit > 0 && this.room.names && x.who && x.who.length) d[t].push(x.who); }
     return { st: this.st, k: this.lookNo, fake: this.fake && this.sleft < 0.45 ? 1 : 0, left: Math.max(0, this.left), chant: this.chant(), d };
   }
   phone(p) {
