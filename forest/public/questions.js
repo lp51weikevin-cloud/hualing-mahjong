@@ -1,6 +1,6 @@
 /* 題庫。欄位：[國語, 台語漢字, 台羅, English, 說明, 禁用詞(國), 禁用詞(英)]；台語留空＝沿用國語字，請主持人用台語說。 */
 const Q = (() => {
-  const L = { kg: '幼稚園', e3: '小三', j1: '國一', nu: '營養系', md: '醫學系', el: '長輩' };
+  const L = { kg: '幼稚園', e3: '小三', j1: '國一', nu: '營養系', md: '醫學系', el: '生活題' };
   const pics = [
     ['西瓜', '西瓜', 'si-kue', 'Watermelon', 'melon'], ['小狗', '狗仔', 'káu-á', 'Dog', 'dog'], ['雨傘', '雨傘', 'hōo-suànn', 'Umbrella', 'umbrella'],
     ['牙刷', '齒抿仔', 'khí-bín-á', 'Toothbrush', 'toothbrush'], ['公車', '公車', 'kong-tshia', 'Bus', 'bus'], ['月亮', '月娘', 'gue̍h-niû', 'Moon', 'moon'],

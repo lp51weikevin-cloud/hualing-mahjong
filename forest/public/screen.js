@@ -1,12 +1,10 @@
 const $ = (s) => document.querySelector(s), st = $('#st'), pn = $('#pn');
-const PER = 3, KEY = 'forest-talk';
-const S = { v: 'home', game: 'talk', lang: 'zh', mix: 50, timed: 0, vol: 1, left: 0, pause: false, pi: 0, n: 0, q: null, lamps: [0, 0, 0, 0, 0, 0], opts: [], used: [], lit: 0, ok: 0, got: 0, prog: 0, want: 'gold', sp: 0, tip: false, deck: [], si: 0,
+const KEY = 'forest-talk';
+const S = { v: 'home', game: 'talk', lang: 'zh', mix: 50, timed: 0, vol: 1, left: 0, pause: false, lv: 'e3', n: 0, q: null, lamps: [0, 0, 0, 0, 0, 0], opts: [], used: [], lit: 0, ok: 0, got: 0, prog: 0, want: 'gold', tip: false, deck: [], si: 0,
   players: [['幼稚園', 'kg'], ['小三', 'e3'], ['國一', 'j1'], ['營養系', 'nu'], ['醫學系', 'md'], ['長輩', 'el']].map(([n, lv]) => ({ n, lv })) };
-try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) for (const k of ['lang', 'mix', 'timed', 'vol', 'players']) if (o[k] !== undefined) S[k] = o[k]; } catch {}
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ lang: S.lang, mix: S.mix, timed: S.timed, vol: S.vol, players: S.players })); } catch {} };
+try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) for (const k of ['lang', 'mix', 'timed', 'vol', 'lv', 'players']) if (o[k] !== undefined) S[k] = o[k]; } catch {}
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ lang: S.lang, mix: S.mix, timed: S.timed, vol: S.vol, lv: S.lv, players: S.players })); } catch {} };
 const pick = (a) => a[Math.floor(Math.random() * a.length)], mix = (a) => { a = [...a]; for (let i = a.length; i > 1;) { const j = Math.floor(Math.random() * i--); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const P = () => S.players[S.pi % S.players.length]; // 你說我猜：P() 是猜的人，題目難度跟著他
-const speaker = () => { const a = S.players.filter((x) => x !== P()); return a[S.sp % a.length]; }; // 沙發上輪流說的人
 
 /* ---------- 聲音：全部即時合成 ---------- */
 let ac;
@@ -63,7 +61,7 @@ function newFish() {
 const note = (s) => { F.msg = s; F.msgT = performance.now() + 2200; };
 function pull() {
   if (S.v !== 'fish' || S.pause || performance.now() < F.cool) return; F.cool = performance.now() + 900; splash();
-  if (F.bite > 0) { S.got++; S.n++; S.prog++; yay(); rod({ t: 'got' }); note('釣到了！'); newFish(); if (S.n >= PER) setTimeout(() => { if (S.v === 'fish') act('nextp'); }, 2200); push(); } else { const o = F.fish.find((f) => f.k !== S.want && Math.hypot(f.x - F.b.x, f.y - F.b.y) < 95); rod({ t: 'miss' }); note(o ? '不是這條，放回去！' : '還沒咬餌，再等一下'); }
+  if (F.bite > 0) { S.got++; S.n++; S.prog++; yay(); rod({ t: 'got' }); note('釣到了！'); newFish(); push(); } else { const o = F.fish.find((f) => f.k !== S.want && Math.hypot(f.x - F.b.x, f.y - F.b.y) < 95); rod({ t: 'miss' }); note(o ? '不是這條，放回去！' : '還沒咬餌，再等一下'); }
 }
 function tick(now) {
   requestAnimationFrame(tick); const dt = Math.min(.05, (now - F.last) / 1000 || 0), md = Math.min(.25, (now - F.last) / 1000 || 0); F.last = now; MK.tick(md);
@@ -88,7 +86,7 @@ const lamps = (pop) => { const n = LAMP[S.q.idea ? 'idea' : 'thing']; return `<s
 let pop = -1;
 function render() {
   if (S.v === 'mplay') { if (!$('#mk')) { st.className = ''; MK.mount(); } MK.draw(); const z = $('#pz'); if (MK.paused && !z) st.insertAdjacentHTML('beforeend', '<div id="pz">暫停一下</div>'); if (!MK.paused && z) z.remove(); return; }
-  const dark = Math.max(0, .5 - S.prog * .035), night = `<div class="night" style="opacity:${dark}"></div>`, q = S.q, w = q && say(q), p = P(), ln = LANG.find((l) => l[0] === S.lang)[1];
+  const dark = Math.max(0, .5 - S.prog * .035), night = `<div class="night" style="opacity:${dark}"></div>`, q = S.q, w = q && say(q), ln = LANG.find((l) => l[0] === S.lang)[1];
   let h = '';
   if (S.v === 'home' || S.v === 'setup') h = img('forest', 'bg') + night + `<h1 class="t1" style="font-size:112px;color:#fff;text-shadow:0 4px 18px #10243f99">森林說說看</h1><div class="t2" style="top:176px;color:#fff;text-shadow:0 3px 12px #10243f">說得愈清楚，森林愈亮</div>
     ${img('talk', 'sp sway', 'style="left:70px;top:590px;width:260px;height:247px"')}${img('back', 'sp sway', 'style="left:250px;top:600px;width:260px;height:247px;animation-delay:-1.2s"')}
@@ -98,26 +96,26 @@ function render() {
     ${[['story', '故事接龍', '看圖說故事'], ['talk', '你說我猜', '用說的給他猜'], ['fish', '聽我說釣魚', '閉眼聽家人指揮'], ['market', '森林夜市', '每人一支手機']].map(([g, t, d], i) => `<button type="button" class="pick" style="left:${80 + i * 450}px;width:410px" data-a="game" data-v="${g}">${t}<small>${d}</small></button>`).join('')}`;
   if (S.v === 'cover') {
     const fish = S.game === 'fish';
-    if (fish) h = img('lake', 'bg') + `<div class="big"><b style="${size('輪到' + p.n, 120)}">輪到${esc(p.n)}</b><p>坐好、閉上眼睛，手機就是釣竿<br>其他人看電視，用說的指揮他</p></div>` + img('angler', 'sp sway', 'style="left:760px;top:700px"');
-    else h = img('forest', 'bg') + night + `<div class="big" style="left:80px;top:230px;width:800px;min-height:560px;align-items:flex-start;text-align:left;gap:26px"><b style="${size(p.n + '來猜', 104)}">${esc(p.n)}來猜</b><p>${esc(p.n)}站到電視前，<br>背對電視、面向沙發</p><p>其他人坐在沙發上看題目，<br>輪流用說的給他猜</p><p style="font-size:38px;color:#8a4a10">題目難度：${esc(Q.levels[p.lv])}</p></div>`
+    if (fish) h = img('lake', 'bg') + `<div class="big"><b>誰來釣魚？</b><p>拿手機的人坐好、閉上眼睛，手機就是釣竿<br>其他人看電視，用說的指揮他</p></div>` + img('angler', 'sp sway', 'style="left:760px;top:700px"');
+    else h = img('forest', 'bg') + night + `<div class="big" style="left:80px;top:230px;width:800px;min-height:560px;align-items:flex-start;text-align:left;gap:26px"><b style="font-size:104px">誰來猜？</b><p>猜的人站到電視前，<br>背對電視、面向沙發</p><p>其他人坐在沙發上看題目，<br>用說的給他猜</p><p style="font-size:38px;color:#8a4a10">題目難度：${esc(Q.levels[S.lv])}</p></div>`
       + `<svg class="bg" viewBox="0 0 1920 1080" aria-hidden="true"><rect x="1030" y="150" width="740" height="430" rx="26" fill="#23303a"/><rect x="1052" y="172" width="696" height="386" rx="10" fill="#fff9e6"/><path d="M1340 580h120l24 44h-168z" fill="#23303a"/><rect x="1000" y="620" width="800" height="26" rx="12" fill="#7a4f2c"/></svg><div class="t2" style="left:1052px;width:696px;top:186px;text-align:center;font-size:56px;color:#23392f">題目在這裡</div>`
-      + img('hint', 'sp sway', 'style="left:1200px;top:330px"') + `<div class="tag" style="left:1580px;top:470px;font-size:32px;padding:8px 22px">${esc(p.n)}</div>`
+      + img('hint', 'sp sway', 'style="left:1200px;top:330px"') + `<div class="tag" style="left:1560px;top:470px;font-size:32px;padding:8px 22px">猜的人</div>`
       + [0, 1, 2].map((i) => img('back', 'sp', `style="left:${1010 + i * 210}px;top:690px;width:340px;height:323px;filter:hue-rotate(${[0, 215, 250][i]}deg)"`)).join('')
       + `<svg class="bg" viewBox="0 0 1920 1080" aria-hidden="true"><rect x="960" y="880" width="880" height="220" rx="46" fill="#c9553a"/><rect x="960" y="880" width="880" height="34" rx="17" fill="#e27a5c"/><rect x="920" y="850" width="110" height="260" rx="50" fill="#b5452d"/><rect x="1770" y="850" width="110" height="260" rx="50" fill="#b5452d"/></svg><div class="t2" style="left:960px;width:880px;top:950px;text-align:center;color:#fff;font-size:44px">沙發上的人看題目、用說的</div>`;
   }
-  if (S.v === 'ask') h = img('forest', 'bg') + night + `<h1 class="t1">你說我猜</h1><div class="t2">${esc(p.n)}猜，第 ${S.n + 1} 題，共 ${PER} 題</div><div class="tag" style="right:64px;top:${S.timed ? 48 : 48}px">${ln}　${esc(q.s)}題${S.timed ? `　<span id="clk">${S.left}</span> 秒` : ''}</div>` + lamps(pop) + `<div class="card">${q.p ? img('p-' + q.p, '') : `<b style="${size(w.main, 118)};line-height:1.2">${esc(w.main)}</b>${w.sub ? `<small>${esc(w.sub)}</small>` : ''}${ban(q) ? `<small class="ban">不能說：${esc(ban(q))}</small>` : ''}${S.tip && q.x ? `<small style="font-size:32px;font-family:\'Noto Sans TC\',sans-serif">小抄：${esc(q.x)}</small>` : ''}`}</div>` + img('talk', 'sp sway', 'style="left:100px;top:625px"') + img('hint', 'sp sway', 'style="left:1410px;top:625px"') + `<div class="tag" style="left:64px;top:1000px;width:480px;text-align:center;font-size:34px;padding:8px;background:var(--lit)">換${esc(speaker().n)}說一句</div><div class="tag" style="left:1376px;top:1000px;width:480px;text-align:center;font-size:34px;padding:8px">${esc(p.n)}背對電視猜</div>`;
-  if (S.v === 'opts') h = img('forest', 'bg') + night + `<h1 class="t1">大家剛剛說的是哪一個？</h1><div class="t2">${esc(p.n)}可以轉過來選了</div>` + S.opts.map((id, i) => { const o = Q.all[id], s = say(o); return `<button type="button" class="opt" style="left:${270 + (i % 2) * 720}px;top:${330 + (i >> 1) * 210}px;${o.p ? 'padding:0;overflow:hidden' : size(s.main, 62)}" data-a="choose" data-v="${id}">${o.p ? img('p-' + o.p, '', 'style="height:170px"') : esc(s.main)}</button>`; }).join('') + img('hint', 'sp sway', 'style="left:760px;top:710px"') + `<div class="t2" id="no" style="top:760px;left:0;width:760px;text-align:right;font-size:44px"></div>`;
+  if (S.v === 'ask') h = img('forest', 'bg') + night + `<h1 class="t1">你說我猜</h1><div class="t2">說得愈清楚，燈籠愈亮</div><div class="tag" style="right:64px;top:${S.timed ? 48 : 48}px">${ln}　${esc(q.s)}題${S.timed ? `　<span id="clk">${S.left}</span> 秒` : ''}</div>` + lamps(pop) + `<div class="card">${q.p ? img('p-' + q.p, '') : `<b style="${size(w.main, 118)};line-height:1.2">${esc(w.main)}</b>${w.sub ? `<small>${esc(w.sub)}</small>` : ''}${ban(q) ? `<small class="ban">不能說：${esc(ban(q))}</small>` : ''}${S.tip && q.x ? `<small style="font-size:32px;font-family:\'Noto Sans TC\',sans-serif">小抄：${esc(q.x)}</small>` : ''}`}</div>` + img('talk', 'sp sway', 'style="left:100px;top:625px"') + img('hint', 'sp sway', 'style="left:1410px;top:625px"') + `<div class="tag" style="left:64px;top:1000px;width:480px;text-align:center;font-size:34px;padding:8px;background:var(--lit)">看題目，用說的</div><div class="tag" style="left:1376px;top:1000px;width:480px;text-align:center;font-size:34px;padding:8px">背對電視，猜答案</div>`;
+  if (S.v === 'opts') h = img('forest', 'bg') + night + `<h1 class="t1">大家剛剛說的是哪一個？</h1><div class="t2">猜的人可以轉過來選了</div>` + S.opts.map((id, i) => { const o = Q.all[id], s = say(o); return `<button type="button" class="opt" style="left:${270 + (i % 2) * 720}px;top:${330 + (i >> 1) * 210}px;${o.p ? 'padding:0;overflow:hidden' : size(s.main, 62)}" data-a="choose" data-v="${id}">${o.p ? img('p-' + o.p, '', 'style="height:170px"') : esc(s.main)}</button>`; }).join('') + img('hint', 'sp sway', 'style="left:760px;top:710px"') + `<div class="t2" id="no" style="top:760px;left:0;width:760px;text-align:right;font-size:44px"></div>`;
   if (S.v === 'right') h = img('forest', 'bg') + night + `<div class="big" style="top:150px">${q.p ? img('p-' + q.p, '', 'style="width:460px;border-radius:24px"') : ''}<b style="${size(w.main, q.p ? 90 : 120)}">${esc(w.main)}</b>${w.sub && w.sub !== '用台語說說看' ? `<p style="font-size:40px">${esc(w.sub)}</p>` : ''}${q.x ? `<p>${esc(q.x)}</p>` : ''}<p style="font-size:40px;color:#8a4a10">答對了！點亮 ${S.lamps.filter(Boolean).length} 盞燈</p></div>` + ['talk', 'hint', 'back'].map((n, i) => img(n, 'sp jump', `style="left:${330 + i * 430}px;top:700px;animation-delay:-${i * .25}s"`)).join('');
-  if (S.v === 'fish') h = img('lake', 'bg', 'id="lk"') + `<h1 class="t1">釣${esc(want())}</h1><div class="t2">${esc(p.n)}拿釣竿，其他人用說的指揮</div><div class="tag" style="right:64px;top:48px">釣到 ${S.n} 條，共 ${PER} 條</div>` + F.fish.map((f) => img('fish-' + f.k, 'f', `id="f-${f.k}"`)).join('') + `<svg id="line" class="bg" viewBox="0 0 1920 1080" style="pointer-events:none"></svg>` + img('angler', 'sp', 'style="left:760px;top:650px;pointer-events:none"') + `<div class="tag" id="msg" style="left:50%;top:250px;transform:translateX(-50%);font-size:60px;white-space:nowrap" hidden></div><div class="tag" style="left:64px;bottom:36px">閉眼睛的人只能聽，不能偷看</div><div class="tag" style="right:64px;bottom:36px">說清楚方向和遠近，不能只說「那邊」</div>`;
-  if (S.v === 'story') { const c = S.deck.slice(0, S.si + 1), last = S.deck[S.si], done = S.si >= S.deck.length; h = img('forest', 'bg') + `<h1 class="t1">${done ? '從頭再說一次吧！' : `輪到${esc(p.n)}接一句`}</h1><div class="t2">${done ? '看著六張圖，把整個故事說完整' : `故事裡要出現「${esc(say(Q.all[last]).main)}」`}</div>` + S.deck.map((id, i) => i < c.length ? img('p-' + Q.all[id].p, 'pic' + (i === S.si ? ' new' : ''), `style="left:${90 + (i % 3) * 590}px;top:${222 + (i / 3 | 0) * 420}px"`) : `<div class="pic" style="left:${90 + (i % 3) * 590}px;top:${222 + (i / 3 | 0) * 420}px;background:#fff9e666"></div>`).join(''); }
+  if (S.v === 'fish') h = img('lake', 'bg', 'id="lk"') + `<h1 class="t1">釣${esc(want())}</h1><div class="t2">閉眼睛的人拿釣竿，其他人用說的指揮</div><div class="tag" style="right:64px;top:48px">釣到 ${S.n} 條</div>` + F.fish.map((f) => img('fish-' + f.k, 'f', `id="f-${f.k}"`)).join('') + `<svg id="line" class="bg" viewBox="0 0 1920 1080" style="pointer-events:none"></svg>` + img('angler', 'sp', 'style="left:760px;top:650px;pointer-events:none"') + `<div class="tag" id="msg" style="left:50%;top:250px;transform:translateX(-50%);font-size:60px;white-space:nowrap" hidden></div><div class="tag" style="left:64px;bottom:36px">閉眼睛的人只能聽，不能偷看</div><div class="tag" style="right:64px;bottom:36px">說清楚方向和遠近，不能只說「那邊」</div>`;
+  if (S.v === 'story') { const c = S.deck.slice(0, S.si + 1), last = S.deck[S.si], done = S.si >= S.deck.length; h = img('forest', 'bg') + `<h1 class="t1">${done ? '從頭再說一次吧！' : '下一個人接一句'}</h1><div class="t2">${done ? '看著六張圖，把整個故事說完整' : `故事裡要出現「${esc(say(Q.all[last]).main)}」`}</div>` + S.deck.map((id, i) => i < c.length ? img('p-' + Q.all[id].p, 'pic' + (i === S.si ? ' new' : ''), `style="left:${90 + (i % 3) * 590}px;top:${222 + (i / 3 | 0) * 420}px"`) : `<div class="pic" style="left:${90 + (i % 3) * 590}px;top:${222 + (i / 3 | 0) * 420}px;background:#fff9e666"></div>`).join(''); }
   if (S.v === 'mlobby') h = MK.lobby();
   if (S.v === 'mres') h = MK.result();
   if (S.v === 'end') h = img('forest', 'bg') + `<div class="big"><b>森林亮起來了！</b><p>全家答對 ${S.ok} 題，點亮 ${S.lit} 盞燈，釣到 ${S.got} 條魚</p></div>` + ['talk', 'back', 'hint', 'angler'].map((n, i) => img(n, 'sp jump', `style="left:${210 + i * 370}px;top:700px;animation-delay:-${i * .2}s"`)).join('');
   if (S.pause) h += '<div id="pz">暫停一下</div>';
   st.className = ['ask', 'opts'].includes(S.v) && dark > .12 ? 'dim' : ''; st.innerHTML = h; pop = -1;
 }
-const view = () => { const p = P(), q = S.q; return { v: S.v, game: S.game, lang: S.lang, mix: S.mix, timed: S.timed, vol: S.vol, pause: S.pause, players: S.players, name: p.n, lv: p.lv, speaker: speaker().n, tip: S.tip, lamps: S.lamps, last: S.n >= PER, ok: S.ok, lit: S.lit, got: S.got, want: want(), rod: F.rod, done: S.si >= S.deck.length, night: MK.night, cooks: MK.count(), mpause: MK.paused, q: q && { ...say(q), idea: q.idea, ban: ban(q), x: q.x } }; };
-function push() { render(); level(); const v = view(); paint(pn, v); out({ to: 'host', m: { t: 'view', v } }); out({ to: 'cook', id: '*', m: { t: 'names', list: MK.names() } }); rod({ t: 'mode', on: S.v === 'fish' || (S.v === 'cover' && S.game === 'fish'), name: P().n }); MK.tell(); }
+const view = () => { const q = S.q; return { v: S.v, game: S.game, lang: S.lang, mix: S.mix, timed: S.timed, vol: S.vol, pause: S.pause, players: S.players, lv: S.lv, tip: S.tip, lamps: S.lamps, ok: S.ok, lit: S.lit, got: S.got, want: want(), rod: F.rod, done: S.si >= S.deck.length, night: MK.night, cooks: MK.count(), mpause: MK.paused, q: q && { ...say(q), idea: q.idea, ban: ban(q), x: q.x } }; };
+function push() { render(); level(); const v = view(); paint(pn, v); out({ to: 'host', m: { t: 'view', v } }); out({ to: 'cook', id: '*', m: { t: 'names', list: MK.names() } }); rod({ t: 'mode', on: S.v === 'fish' || (S.v === 'cover' && S.game === 'fish'), name: '' }); MK.tell(); }
 
 /* ---------- 動作 ---------- */
 const clear = () => { S.n = 0; S.pause = false; };
@@ -128,27 +126,27 @@ const A = {
   mix(v) { S.mix = +v; keep(); }, timed(v) { S.timed = +v; keep(); },
   vol(v) { if ([0, 1, 2].includes(+v)) S.vol = +v; keep(); },
   add() { if (S.players.length < 10) S.players.push({ n: '玩家' + (S.players.length + 1), lv: 'el' }); keep(); },
-  del(i) { if (S.players.length > 2 && S.players[+i]) { S.players.splice(+i, 1); S.pi = 0; } keep(); },
+  del(i) { if (S.players.length > 2 && S.players[+i]) { S.players.splice(+i, 1); } keep(); },
   name(a) { const p = Array.isArray(a) && S.players[a[0]]; if (p) p.n = String(a[1]).trim().slice(0, 8) || p.n; keep(); },
   plv(a) { const p = Array.isArray(a) && S.players[a[0]]; if (p && Q.levels[a[1]]) p.lv = a[1]; keep(); },
-  start() { if (S.v !== 'cover') return; closeQr(); if (S.game === 'fish') { S.v = 'fish'; S.n = 0; F.b = { x: 640, y: 620 }; F.to = { ...F.b }; newFish(); rod({ t: 'zero' }); } else { S.n = 0; draw(P().lv); S.v = 'ask'; } },
-  nextp() { S.pi = (S.pi + 1) % S.players.length; clear(); S.v = 'cover'; },
-  lamp(i) { if (S.v !== 'ask' || !(+i >= 0 && +i < 6)) return; S.lamps[+i] = S.lamps[+i] ? 0 : 1; if (S.lamps[+i]) { tone(SC[+i], 0, .9); pop = +i; S.sp++; } },
-  skip() { if (S.v === 'ask' || S.v === 'opts') { draw(P().lv); S.v = 'ask'; } },
-  tip() { if (S.v === 'ask') S.tip = !S.tip; }, says() { if (S.v === 'ask') S.sp++; },
-  lv(v) { if (S.v === 'cover' && Q.levels[v]) { P().lv = v; keep(); return; } if ((S.v === 'ask' || S.v === 'opts') && Q.levels[v]) { P().lv = v; keep(); draw(v); S.v = 'ask'; } },
+  start() { if (S.v !== 'cover') return; closeQr(); if (S.game === 'fish') { S.v = 'fish'; S.n = 0; F.b = { x: 640, y: 620 }; F.to = { ...F.b }; newFish(); rod({ t: 'zero' }); } else { S.n = 0; draw(S.lv); S.v = 'ask'; } },
+  nextp() { if (!['ask', 'opts', 'right', 'fish'].includes(S.v)) return; clear(); S.v = 'cover'; },
+  lamp(i) { if (S.v !== 'ask' || !(+i >= 0 && +i < 6)) return; S.lamps[+i] = S.lamps[+i] ? 0 : 1; if (S.lamps[+i]) { tone(SC[+i], 0, .9); pop = +i; } },
+  skip() { if (S.v === 'ask' || S.v === 'opts') { draw(S.lv); S.v = 'ask'; } },
+  tip() { if (S.v === 'ask') S.tip = !S.tip; },
+  lv(v) { if (!Q.levels[v]) return; S.lv = v; keep(); if (S.v === 'ask' || S.v === 'opts') { draw(v); S.v = 'ask'; } },
   opts() { if (S.v === 'ask') { options(); S.v = 'opts'; } }, back() { if (S.v === 'opts') S.v = 'ask'; },
   choose(id) { if (S.v !== 'opts') return; if (+id === S.q.id) return A.right(); tone(220, 0, .3); $('#no').textContent = '不是喔，再想想'; return false; },
   right() { if (S.v !== 'ask' && S.v !== 'opts') return; if (!S.lamps.some(Boolean)) S.lamps[0] = 1; S.ok++; S.n++; S.prog++; S.lit += S.lamps.filter(Boolean).length; S.pause = false; S.v = 'right'; yay(); },
-  next() { if (S.v !== 'right') return; if (S.n >= PER) return A.nextp(); draw(P().lv); S.v = 'ask'; },
+  next() { if (S.v !== 'right') return; draw(S.lv); S.v = 'ask'; },
   pause() { if (['ask', 'opts', 'fish'].includes(S.v)) S.pause = !S.pause; },
-  finish() { S.v = 'end'; yay(); }, again() { S.ok = S.lit = S.got = S.prog = 0; S.pi = 0; S.v = 'home'; },
+  finish() { S.v = 'end'; yay(); }, again() { S.ok = S.lit = S.got = S.prog = 0; S.v = 'home'; },
   pull() { pull(); return false; }, skipfish() { if (S.v === 'fish') newFish(); },
   night(v) { if (S.v === 'mlobby' && [0, 1, 2].includes(+v)) MK.night = +v; },
   mstart() { if (S.v === 'mlobby' && MK.start()) S.v = 'mplay'; }, mpause() { if (S.v === 'mplay') MK.paused = !MK.paused; },
   mstop() { if (S.v === 'mplay') { MK.m.left = .01; MK.paused = false; return false; } },
   mnext() { if (S.v !== 'mres') return; if (MK.night > 1) { S.v = 'home'; return; } MK.night++; S.v = 'mlobby'; }, magain() { if (S.v === 'mres') { MK.total -= MK.res.pop().money; S.v = 'mlobby'; } },
-  card() { if (S.v !== 'story') return; S.si++; S.pi = (S.pi + 1) % S.players.length; if (S.si >= S.deck.length) yay(); else tone(587, 0, .5); }
+  card() { if (S.v !== 'story') return; S.si++; if (S.si >= S.deck.length) yay(); else tone(587, 0, .5); }
 };
 function act(a, v) { if (!Object.hasOwn(A, a)) return; if (A[a](v) !== false) push(); }
 setInterval(() => { if (!S.timed || S.v !== 'ask' || S.pause || S.left <= 0) return; S.left--; const c = $('#clk'); if (c) c.textContent = S.left; if (S.left <= 5 && S.left > 0) tone(660, 0, .12); if (!S.left) { tone(330, 0, .8); act('opts'); } }, 1000);
