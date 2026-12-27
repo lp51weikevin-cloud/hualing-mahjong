@@ -1,7 +1,7 @@
 'use strict';
 /* 3D 影片說明：影片在下，文字和火光用網頁疊上去（所以能切換語言）。播不出來時回傳 false，改用 TutScene 的動畫。 */
 const Film = (() => {
-  let timers = [], live = []; const bad = new Set(); const V3 = '?v=3', src = (g, i) => `/assets/film/${g}${i}.mp4${V3}`;
+  let timers = [], live = []; const bad = new Set(); const V3 = '?v=4', src = (g, i) => `/assets/film/${g}${i}.mp4${V3}`;
   const at = (s, f) => timers.push(setTimeout(f, s * 1000)), stop = () => { timers.forEach(clearTimeout); live.forEach((a) => a.cancel()); timers = []; live = []; };
   const A = (el, fr, o) => { const a = el.animate(fr, { fill: 'forwards', easing: 'ease-in-out', ...o }); live.push(a); return a; };
   const add = (r, h) => { r.insertAdjacentHTML('beforeend', h); return r.lastElementChild; };
