@@ -12,9 +12,9 @@ const setup = (n, g) => { const hub = new Hub(), r = hub.create(), cs = []; for 
   for (const p of r.players.values()) p.auto = false; for (const t of [0, 1, 2, 3, 4]) all(t, 'down', { k: 0 });
   while (G.st !== 'look') hub.tick(0.05); const pos = G.d[0].pos; assert(pos > 5);
   for (let i = 0; i < 16; i++) hub.tick(0.05); // 0.8 秒後訊息才到
-  all(0, 'up', { dt: 300, k: G.lookNo }); all(1, 'up', { dt: 600, k: G.lookNo }); T(2).slice(1).forEach((p) => G.input(p, { a: 'up', dt: 200, k: G.lookNo })); all(3, 'up', { dt: 100, k: G.lookNo }); G.input(T(3)[0], { a: 'down', k: G.lookNo });
-  for (let i = 0; i < 10; i++) hub.tick(0.05);
-  assert.strictEqual(G.d[0].caught, 0); assert.strictEqual(G.d[1].caught, 1); assert.strictEqual(G.d[2].caught, 1, '有一人沒放'); assert.strictEqual(G.d[3].caught, 1); assert.strictEqual(G.d[4].caught, 1);
+  all(0, 'up', { dt: 300, k: G.lookNo }); all(1, 'up', { dt: 950, k: G.lookNo }); T(2).slice(1).forEach((p) => G.input(p, { a: 'up', dt: 200, k: G.lookNo })); all(3, 'up', { dt: 100, k: G.lookNo }); G.input(T(3)[0], { a: 'down', k: G.lookNo });
+  for (let i = 0; i < 20; i++) hub.tick(0.05); // 第 3 隊放開後又碰到一次，從寬不算
+  assert.strictEqual(G.d[0].caught, 0); assert.strictEqual(G.d[1].caught, 1); assert.strictEqual(G.d[2].caught, 1, '有一人沒放'); assert.strictEqual(G.d[3].caught, 0); assert.strictEqual(G.d[4].caught, 1);
 }
 const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 { // 平衡：電腦隊伍
