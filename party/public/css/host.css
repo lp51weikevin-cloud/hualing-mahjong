@@ -12,3 +12,5 @@ main button small{display:block;font-size:17px;font-weight:700;opacity:.9}.st p.
 main{gap:10px}main .big{flex-basis:72px}.lsw button,header b{white-space:nowrap}.st{padding:2px 0 0}.st h1{font-size:clamp(26px,8vw,38px)}
 @media (max-width:350px){header{font-size:15px;gap:7px;padding:8px 10px}.lsw button{padding:5px 9px;font-size:13px}#time b{font-size:19px}#time span{font-size:12.5px}}
 @media (max-height:620px){main button{min-height:56px;font-size:21px;padding:6px 10px}main .big{font-size:32px}.st .tm{font-size:46px}}
+.ql{font-size:17px;font-weight:800;color:#ffd9b0;text-align:center;margin:2px 0 -4px;flex:none}.qr button{min-height:54px;font-size:21px;padding:4px}
+.rw .num{text-align:center;line-height:1.1;font-size:21px}main .big{line-height:1.1}

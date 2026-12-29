@@ -1,6 +1,6 @@
 'use strict';
 /* 一二三，舞龍頭：全隊一起按住前進，大熊回頭時全隊都要放開。 */
-const TIME = 90, PT = 25, SPEED = 2.55, BACK = 10, GRACE = 0.8, LATE = 1.6; // 從寬：變紅後 0.8 秒內放開都不算；一直沒放的，1.6 秒後才判（多留給網路延遲）
+const TIME = 90, PT = 25, SPEED = 2.55, BACK = 10, GRACE = 0.8, LATE = 1.6, WARN = 1.2; // 從寬：變紅後 0.8 秒內放開都不算；一直沒放的，1.6 秒後才判（多留給網路延遲）
 const rnd = (a, b) => a + Math.random() * (b - a);
 class Dragon {
   constructor(room, prac) {
@@ -9,7 +9,7 @@ class Dragon {
     this.fins = 0; this.lookNo = 0; this.pend = new Map(); this.go();
   }
   go() {
-    const t = this.t; this.st = 'go'; this.fake = false;
+    const t = this.t; this.st = 'go'; this.fake = false; this.warn = false;
     this.dur = t < 30 ? rnd(4, 5) : t < 70 ? rnd(2.4, 5) : rnd(1.8, 3.2);
     // 喊聲「一、二、三、木頭人」平均分配在這段時間內
     if (t >= 30 && t < 70 && Math.random() < 0.25) this.fake = true;
@@ -61,6 +61,7 @@ class Dragon {
     if (this.st === 'look') for (const [id, at] of this.pend) { // 一直沒放開的人
       if (this.t - at <= LATE) continue; const p = this.room.players.get(id); this.pend.delete(id); if (p && this.hold.has(id)) this.caught(p.team);
     }
+    if (this.st === 'go' && !this.warn && this.sleft <= WARN) { this.warn = true; this.room.push('warn'); } // 每次回頭前都先預告
     if (this.sleft <= 0) { if (this.st === 'go') { if (this.fake) this.go(); else this.look(); } else this.go(); }
     return this.left <= 0 || teams.every((t) => this.d[t].fin);
   }
@@ -71,11 +72,11 @@ class Dragon {
   chant() { return this.st === 'go' ? Math.min(4, Math.floor((1 - Math.max(0, this.sleft) / this.dur) * 4.4)) : 5; }
   screen() {
     const d = {}; for (const t of this.room.liveTeams()) { const x = this.d[t]; d[t] = [Math.round(x.pos * 10) / 10, this.held(t), x.fin, x.hit > 0 ? 1 : 0]; }
-    return { st: this.st, k: this.lookNo, fake: this.fake && this.sleft < 0.45 ? 1 : 0, left: Math.max(0, this.left), chant: this.chant(), d };
+    return { st: this.st, w: this.warn && this.st === 'go' ? 1 : 0, k: this.lookNo, fake: this.fake && this.sleft < 0.45 ? 1 : 0, left: Math.max(0, this.left), chant: this.chant(), d };
   }
   phone(p) {
     const x = this.d[p.team];
-    return { st: this.st, k: this.lookNo, left: Math.max(0, this.left), pos: Math.round(x.pos), fin: x.fin, hit: x.hit > 0 ? 1 : 0, chant: this.chant(), held: this.room.members(p.team).map((q) => (this.hold.has(q.id) ? 1 : 0)) };
+    return { st: this.st, w: this.warn && this.st === 'go' ? 1 : 0, k: this.lookNo, left: Math.max(0, this.left), pos: Math.round(x.pos), fin: x.fin, hit: x.hit > 0 ? 1 : 0, chant: this.chant(), held: this.room.members(p.team).map((q) => (this.hold.has(q.id) ? 1 : 0)) };
   }
   value(t) { const x = this.d[t]; return x ? (x.fin ? 1e6 - x.at * 100 : x.pos) : 0; }
   label(t) { const x = this.d[t]; return !x ? '' : x.fin ? `${x.at.toFixed(1)} 秒抵達` : `${Math.round(x.pos)} 步`; }

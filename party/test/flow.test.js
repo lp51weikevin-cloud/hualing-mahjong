@@ -8,7 +8,7 @@ for (const humans of [0, 1, 7, 23, 50, 60]) {
   for (let i = 0; i < humans; i++) { const c = conn(); assert.deepStrictEqual(r.join(c, { name: i % 3 ? '同名' : '玩家' + i, animal: 'pig' }), {}); ps.push(c); }
   assert.strictEqual(new Set(ps.map((c) => c.player.name)).size, humans, '名字不重複');
   r.host({ a: 'split' }); run(0.2); const ts = r.liveTeams();
-  assert.strictEqual(ts.length, Math.max(3, Math.min(10, Math.ceil(humans / 5))));
+  assert.strictEqual(ts.length, Math.max(3, Math.min(10, Math.floor(humans / 5))));
   const sz = ts.map((t) => r.members(t).length); assert(Math.min(...sz) >= 5 && Math.max(...sz) <= 6, String(sz));
   const hz = ts.map((t) => r.members(t).filter((p) => !p.bot).length); assert(Math.max(...hz) - Math.min(...hz) <= 1, '真人平均分配');
   for (const g of ['few', 'dragon', 'nian']) {
@@ -60,8 +60,8 @@ for (const humans of [0, 1, 7, 23, 50, 60]) {
   const back = conn(); r.join(back, { token: ps[0].token }); assert.strictEqual(back.player, ps[0]); run(0.2); assert(last(back, 's').me.team !== null); r.host({ a: 'game', g: 'few' }); r.host({ a: 'mix' }); assert.strictEqual(r.phase, 'intro', '比賽中不能重新分隊');
 }
 { // 自己選隊
-  const r = hub.create(), cs = []; r.host({ a: 'cfg', mode: 'pick', count: 0 }); for (let i = 0; i < 9; i++) { const c = conn(); r.join(c, { name: 'p' + i }); cs.push(c); if (i < 6) r.input(c.player, { a: 'want', v: 8 }); }
-  r.host({ a: 'split' }); assert(r.members(8).filter((p) => !p.bot).length >= 6); assert(r.liveTeams().length >= 3); assert(cs.every((c) => c.player.team !== null));
+  const r = hub.create(), cs = []; r.host({ a: 'cfg', mode: 'pick', count: 0 }); for (let i = 0; i < 9; i++) { const c = conn(); r.join(c, { name: 'p' + i }); cs.push(c); if (i < 6) r.input(c.player, { a: 'want', v: 2 }); }
+  r.host({ a: 'split' }); assert(r.members(2).filter((p) => !p.bot).length === 3); assert(r.liveTeams().length >= 3); assert(cs.every((c) => c.player.team !== null));
 }
 { // 亂傳資料不會當機
   const r = hub.create(), c = conn(); r.join(c, { name: '<b>x</b>' }); for (const m of [{ a: 'want', v: 'x' }, { a: 'animal', v: {} }, { a: 'vote', v: 9 }]) r.input(c.player, m); r.host({ a: 'split' }); for (const g of ['few', 'dragon', 'nian']) { r.host({ a: 'game', g }); r.host({ a: 'go' }); run(8); for (const m of [{ a: 'vote', v: '0' }, { a: 'up', dt: 'x' }, { a: 'down', k: null }, { a: 'aim', x: 'NaN' }, { a: 'shield' }, { a: 'fire' }, { a: 'load' }, {}]) r.input(c.player, m); r.host({ a: 'skip' }); run(1); while (r.phase === 'play') { r.host({ a: 'skip' }); run(1); } }

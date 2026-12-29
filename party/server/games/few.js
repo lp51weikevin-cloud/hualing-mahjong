@@ -1,18 +1,18 @@
 'use strict';
 /* 少數派贏：全隊討論後押一邊，選到較少隊伍的那邊得分。 */
-const QN = 6, VOTE = 20, SHOW = 8, PV = 14;
+const VOTE = 20, SHOW = 8, PV = 14;
 const PRAC = ['現在肚子餓嗎？', '好餓', '還好', 'Are you hungry right now?', 'Starving', 'I am fine'];
 class Few {
   constructor(room, prac) {
     this.room = room; this.name = 'few';
-    const bank = room.questions.slice();
+    const all = room.questions; let bank = all.filter((q) => !room.used.has(q[0])); if (bank.length < room.qn) { room.used.clear(); bank = all.slice(); } // 同一場派對不重複出題
     for (let i = bank.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bank[i], bank[j]] = [bank[j], bank[i]]; }
-    this.vt = prac ? PV : VOTE; this.qs = prac ? [PRAC] : bank.slice(0, QN); this.total = this.qs.length;
+    this.vt = prac ? PV : VOTE; this.qs = prac ? [PRAC] : bank.slice(0, room.qn); this.prac = prac; this.total = this.qs.length;
     this.n = -1; this.score = {}; for (const t of room.liveTeams()) this.score[t] = 0;
     this.nextQ();
   }
   nextQ() {
-    this.n++; this.st = 'vote'; this.left = this.vt; this.votes = new Map(); this.res = null; this.grace = null;
+    this.n++; if (!this.prac) this.room.used.add(this.qs[this.n][0]); this.st = 'vote'; this.left = this.vt; this.votes = new Map(); this.res = null; this.grace = null;
     this.botAt = new Map(); this.room.push('q');
   }
   input(p, m) {
@@ -76,6 +76,6 @@ class Few {
   value(t) { return this.score[t] || 0; }
   label(t) { return `${this.score[t] || 0} 分`; }
 }
-Few.secs = [PV + SHOW, QN * (VOTE + SHOW)]; // 試玩、正式最長各幾秒
+Few.secs = (qn) => [PV + SHOW, qn * (VOTE + SHOW)]; // 試玩、正式最長各幾秒
 Few.screenHz = 3; Few.phoneHz = 0;
 module.exports = Few;
