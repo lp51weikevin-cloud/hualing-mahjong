@@ -53,6 +53,12 @@ for (const humans of [0, 1, 7, 23, 50, 60]) {
   x = mk(); x.g.look(); x.go(1); x.dn(1); x.go(0.3); x.up(1, 1300); assert.strictEqual(x.n(), 0); x = mk(); x.dn(0); x.g.look(); x.go(1.5); assert.strictEqual(x.n(), 0); x.go(0.2); assert.strictEqual(x.n(), 1); assert.strictEqual(x.g.screen().d[x.T].length, 4);
   x = mk(); x.dn(0); x.g.look(); x.go(1.4); x.up(0, 0); assert.strictEqual(x.n(), 0, '訊息晚到不算');
 }
+{ // 玩到一半：保留隊伍或重新分隊；鎖著手機的人不會掉，平均分到各隊
+  const r = hub.create(), cs = []; for (let i = 0; i < 20; i++) { const c = conn(); r.join(c, { name: 'm' + i }); cs.push(c); } r.host({ a: 'split' }); const before = JSON.stringify(r.roster); r.host({ a: 'game', g: 'dragon' }); r.host({ a: 'go' }); run(9); r.host({ a: 'skip' }); run(1); r.host({ a: 'rest' });
+  const ps = cs.map((c) => c.player); for (const c of cs.slice(0, 8)) r.drop(c); run(400); r.host({ a: 'resume' }); assert.strictEqual(JSON.stringify(r.roster), before, '保留隊伍'); r.host({ a: 'rest' }); r.host({ a: 'mix' }); run(0.2);
+  assert.strictEqual(r.phase, 'teams'); assert.strictEqual(r.humans().length, 20, '離線的人留著'); assert.notStrictEqual(JSON.stringify(r.roster), before); assert.deepStrictEqual(r.played, ['dragon']); const off = r.liveTeams().map((t) => r.members(t).filter((p) => !p.bot && !p.conn).length); assert(Math.max(...off) - Math.min(...off) <= 1, '離線的人平均分'); for (const t of r.liveTeams()) assert.strictEqual(r.members(t).length, 5);
+  const back = conn(); r.join(back, { token: ps[0].token }); assert.strictEqual(back.player, ps[0]); run(0.2); assert(last(back, 's').me.team !== null); r.host({ a: 'game', g: 'few' }); r.host({ a: 'mix' }); assert.strictEqual(r.phase, 'intro', '比賽中不能重新分隊');
+}
 { // 自己選隊
   const r = hub.create(), cs = []; r.host({ a: 'cfg', mode: 'pick', count: 0 }); for (let i = 0; i < 9; i++) { const c = conn(); r.join(c, { name: 'p' + i }); cs.push(c); if (i < 6) r.input(c.player, { a: 'want', v: 8 }); }
   r.host({ a: 'split' }); assert(r.members(8).filter((p) => !p.bot).length >= 6); assert(r.liveTeams().length >= 3); assert(cs.every((c) => c.player.team !== null));

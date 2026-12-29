@@ -11,7 +11,7 @@ const TUT = { few: [7, 7, 7.5, 6], dragon: [6.5, 7, 7.5, 6], nian: [6.5, 7, 6, 7
 const LIVE = ['intro', 'official', 'count', 'play']; // 可以暫停、重來、停止的階段
 const RESUME = 3; // 按繼續後倒數幾秒才真的開始
 // 遙控器能做的事（踢人、改題目只能在大螢幕）
-const REMOTE = ['cfg', 'split', 'lobby', 'game', 'go', 'try', 'tut', 'step', 'pause', 'redo', 'stop', 'skip', 'rest', 'resume', 'mus'];
+const REMOTE = ['cfg', 'split', 'mix', 'lobby', 'game', 'go', 'try', 'tut', 'step', 'pause', 'redo', 'stop', 'skip', 'rest', 'resume', 'mus'];
 const id = (n = 9) => crypto.randomBytes(n).toString('base64url');
 const cleanName = (s) => Array.from(String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim()).slice(0, 8).join('');
 
@@ -49,19 +49,21 @@ class Room {
   drop(conn) { const p = conn.player; if (p && p.conn === conn) { p.conn = null; if (this.game && this.game.gone && p.team !== null) this.game.gone(p); this.full = true; } if (this.screens.delete(conn) || this.remotes.delete(conn)) this.full = true; }
   remove(p) { this.players.delete(p.id); if (p.team !== null && this.roster[p.team]) this.roster[p.team] = this.roster[p.team].filter((x) => x !== p.id); if (p.conn) { p.conn.send({ t: 'bye', why: '主持人請你重新加入' }); p.conn.player = null; } this.full = true; }
   autoCount() { const n = this.humans().length; return Math.max(3, Math.min(10, Math.ceil(n / SEATS))); }
-  split() {
-    for (const p of [...this.players.values()]) if (p.bot || (!p.conn && p.off > 180)) this.players.delete(p.id);
+  /* mix：玩到一半重新分隊。一律隨機；手機鎖著或暫時離線的人不移除，平均分到各隊，回來就能接著玩 */
+  split(mix) {
+    for (const p of [...this.players.values()]) if (p.bot || (!mix && !p.conn && p.off > 180)) this.players.delete(p.id);
+    const pick = this.mode === 'pick' && !mix;
     const hs = this.humans(), n = this.count || this.autoCount(); this.roster = {};
     let ids = TEAMS.map((t) => t.i).slice(0, n);
-    if (this.mode === 'pick') { const w = [...new Set(hs.map((p) => p.want).filter((x) => x !== null))]; ids = [...new Set([...w, ...ids])].slice(0, Math.max(w.length, 3, Math.min(n, 10))).sort((a, b) => a - b); }
+    if (pick) { const w = [...new Set(hs.map((p) => p.want).filter((x) => x !== null))]; ids = [...new Set([...w, ...ids])].slice(0, Math.max(w.length, 3, Math.min(n, 10))).sort((a, b) => a - b); }
     for (const t of ids) this.roster[t] = [];
     const small = () => ids.slice().sort((a, b) => this.roster[a].length - this.roster[b].length || a - b)[0];
-    const sh = hs.slice().sort(() => Math.random() - 0.5);
-    if (this.mode === 'pick') for (const p of sh) if (p.want !== null) { p.team = p.want; this.roster[p.team].push(p.id); }
-    for (const p of sh) if (this.mode !== 'pick' || p.want === null) { p.team = small(); this.roster[p.team].push(p.id); }
+    const sh = hs.slice().map((p) => [p, (p.conn ? 0 : 1) + Math.random()]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+    if (pick) for (const p of sh) if (p.want !== null) { p.team = p.want; this.roster[p.team].push(p.id); }
+    for (const p of sh) if (!pick || p.want === null) { p.team = small(); this.roster[p.team].push(p.id); }
     const names = BOT_NAMES.slice().sort(() => Math.random() - 0.5); let k = 0;
     for (const t of ids) while (this.roster[t].length < SEATS) { const b = { id: id(6), token: null, name: this.unique(names[k % names.length]), animal: ANIMALS[(k * 3 + t) % 10], team: t, want: null, bot: true, auto: true, off: 0, conn: null }; k++; this.players.set(b.id, b); this.roster[t].push(b.id); }
-    this.played = []; this.phase = 'teams'; this.result = null; this.push('teams');
+    if (!mix) this.played = []; this.phase = 'teams'; this.result = null; this.push('teams');
   }
   // ---- 主持人手機遙控 ----
   newKey() { this.pairKey = { k: id(9), exp: Date.now() + 120000 }; return this.pairKey.k; } // 只能用一次，兩分鐘內有效
@@ -96,7 +98,8 @@ class Room {
     } else if (a === 'qs' && Array.isArray(m.qs)) {
       this.custom = m.qs.slice(0, 60).filter((q) => Array.isArray(q) && (q.length === 3 || q.length === 6)).map((q) => q.map((x, i) => Array.from(String(x).trim()).slice(0, i > 3 || /^[\x00-\x7f]*$/.test(String(x)) ? (i % 3 ? 22 : 70) : i === 3 ? 70 : i ? 10 : 30).join(''))).filter((q) => q.every(Boolean)); this.useBank = m.bank !== false; this.full = true;
     } else if (a === 'mus' && Number.isInteger(m.v) && m.v >= 0 && m.v <= 3) { this.mus = m.v; this.full = true; // 配樂音量：0 關、1 小、2 中、3 大
-    } else if (a === 'split' && (this.phase === 'lobby' || this.phase === 'teams')) this.split();
+    } else if (a === 'split' && this.phase === 'lobby') this.split();
+    else if (a === 'mix' && ['teams', 'result', 'break'].includes(this.phase)) this.split(true);
     else if (a === 'lobby') { for (const p of [...this.players.values()]) if (p.bot) this.players.delete(p.id); else p.team = null; this.roster = {}; this.clear(); this.phase = 'lobby'; this.push('lobby'); }
     else if (a === 'game' && GAMES[m.g] && ['teams', 'result', 'intro', 'ready', 'break'].includes(this.phase)) { this.gameName = m.g; this.game = null; this.prac = false; this.startTut(0); }
     else if (a === 'step' && this.phase === 'intro' && Number.isInteger(m.d)) this.startTut(Math.max(0, Math.min(TUT[this.gameName].length - 1, this.step + (m.d > 0 ? 1 : m.d < 0 ? -1 : 0))));

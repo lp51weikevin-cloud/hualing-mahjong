@@ -30,13 +30,13 @@ const games = () => { const nx = ORDER.find((g) => !S.played.includes(g)); retur
 const danger = () => `<div class="rw">${B('redo', t('重新開始這關'), 'o', {}, true)}${B('stop', t('停止'), 'r', {}, true)}</div>`;
 const VIEW = {
   lobby: () => st(t('等大家加入'), t('{0} 人加入', S.n)) + `<div class="rw">${B('cfg', t('自動平均'), S.mode === 'auto' ? 'y' : 's', { mode: 'auto' })}${B('cfg', t('自己選隊'), S.mode === 'pick' ? 'y' : 's', { mode: 'pick' })}</div><div class="rw">${B('cfg', '－', 's', { count: Math.max(0, S.count === 3 ? 0 : Math.max(3, (S.count || S.auto) - 1)) })}<div class="num">${S.count ? t('{0} 隊', S.count) : t('自動 {0}', S.auto)}</div>${B('cfg', '＋', 's', { count: Math.min(10, (S.count || S.auto) + 1) })}</div>` + B('split', S.n ? t('{0} 人到齊，分隊！', S.n) : t('先用電腦玩家試玩'), 'g big'),
-  teams: () => st(t('選一關'), t('{0} 隊', S.teams)) + games() + (S.played.length ? B('rest', t('休息一下'), 'y') : '') + B('split', t('重新分隊'), 's', {}, S.played.length > 0),
+  teams: () => st(t('選一關'), t('{0} 隊', S.teams)) + games() + (S.played.length ? B('rest', t('休息一下'), 'y') : '') + B('mix', t('重新分隊'), 's', {}, true),
   intro: () => st(gn(S.game), `${t('正在說明玩法')} ${S.step + 1} / ${S.steps}`) + `<div class="rw">${B('step', t('上一步'), 's', { d: -1 })}${S.step + 1 < S.steps ? B('step', t('下一步'), '', { d: 1 }) : B('try', t('下一步'))}</div>` + B('try', t('直接試玩'), 'g') + B('go', t('跳過說明，正式開始'), 's', {}, true) + B('pause', t('暫停'), 'y big', { on: true }) + B('stop', t('停止，回到選關'), 'r', {}, true),
   ready: () => st(t('試玩結束'), gn(S.game)) + B('go', t('正式開始！'), 'g big') + `<div class="rw">${B('try', t('再試玩一次'), 's')}${B('tut', t('再看一次說明'), 's')}</div>` + B('stop', t('停止，回到選關'), 'r', {}, true),
   official: () => VIEW.count(), count: () => st(gn(S.game), t('倒數中')) + B('pause', t('暫停'), 'y big', { on: true }) + danger(),
   play: () => st(gn(S.game), t(S.prac ? '試玩中' : '正式比賽中'), S.left === null ? '' : clock(S.left)) + B('pause', t('暫停'), 'y big', { on: true }) + danger() + B('skip', t(S.prac ? '結束試玩' : '直接結算'), 's', {}, !S.prac),
-  result: () => st(t('頒獎中'), gn(S.game)) + B('resume', t('選下一個遊戲'), 'g big') + B('rest', t('休息一下'), 'y') + B('redo', t('重賽，這次不算'), 's', {}, true),
-  break: () => st(t('休息中'), t('隊伍都留著，不用重新掃碼')) + B('resume', t('繼續玩'), 'g big') + B('lobby', t('回到等待室'), 's', {}, true),
+  result: () => st(t('頒獎中'), gn(S.game)) + B('resume', t('保留隊伍，繼續玩'), 'g big') + B('mix', t('重新分隊，繼續玩'), '', {}, true) + B('rest', t('休息一下'), 'y') + B('redo', t('重賽，這次不算'), 's', {}, true),
+  break: () => st(t('休息中'), t('隊伍都留著，不用重新掃碼')) + B('resume', t('保留隊伍，繼續玩'), 'g big') + B('mix', t('重新分隊，繼續玩'), '', {}, true) + B('lobby', t('回到等待室'), 's', {}, true),
 };
 const MUS = ['音樂：關', '音樂：小', '音樂：中', '音樂：大'], vol = () => B('mus', t(MUS[S.mus]), 's', { v: [2, 0, 3, 1][S.mus] });
 function draw() {
