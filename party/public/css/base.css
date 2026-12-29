@@ -7,3 +7,4 @@ button:focus-visible{outline:5px solid #fff;outline-offset:3px}
 img{-webkit-user-drag:none;pointer-events:none}
 .kai{font-family:PartySerif,"Noto Serif TC","Songti TC",serif;font-weight:900}
 [hidden]{display:none!important}
+p{text-wrap:balance}
