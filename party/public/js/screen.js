@@ -62,9 +62,12 @@ function showPair(k) { const m = $('#modal'), q = qrcode(0, 'M'); q.addData(`${l
 // ---------- 等待室 ----------
 function lobby() {
   view.innerHTML = `<div id="floor"></div><div class="abs kai t" style="left:92px;top:34px;font-size:136px;line-height:1.2">${t('絨毛運動會')}${LANG.cur === 'both' ? '<span style="font-size:54px;margin-left:28px">Fluffy Games</span>' : ''}</div>
-<div class="abs" style="left:98px;top:226px;font-size:46px;font-weight:900;line-height:1.25">${bi('手機掃右邊 QR Code，免登入')}</div><div class="abs" style="left:98px;top:300px;font-size:34px;font-weight:700">${t('或打開 {0} 輸入房號', `<b style="color:#ffe08a">${esc(location.host)}</b>`)} <b style="font-size:74px;letter-spacing:.12em;color:#ffe08a;margin-left:14px;vertical-align:-10px">${S.code}</b></div>
-<div id="qr"></div><div class="abs" style="left:98px;top:408px;display:flex;gap:44px;z-index:5"><div class="opt">${t('分隊')}<button data-mode="auto">${t('自動平均')}</button><button data-mode="pick">${t('自己選隊')}</button></div><div class="opt">${t('隊數')}<button data-n="-1" aria-label="${t('減少隊數')}">－</button><span id="cnt" style="min-width:118px;text-align:center"></span><button data-n="1" aria-label="${t('增加隊數')}">＋</button></div></div>
+<div class="abs jp" style="left:98px;top:226px;font-size:46px;font-weight:900;line-height:1.25">${bi('手機掃右邊 QR Code，免登入')}</div><div class="abs jp" id="jl" style="left:98px;top:300px;font-size:34px;font-weight:700">${t('或打開 {0} 輸入房號', `<b style="color:#ffe08a">${esc(location.host)}</b>`)} <b style="font-size:74px;letter-spacing:.12em;color:#ffe08a;margin-left:14px;vertical-align:-10px">${S.code}</b></div>
+<div id="qr"></div><div class="abs jp" style="left:98px;top:408px;display:flex;gap:44px;z-index:5"><div class="opt">${t('分隊')}<button data-mode="auto">${t('自動平均')}</button><button data-mode="pick">${t('自己選隊')}</button></div><div class="opt">${t('隊數')}<button data-n="-1" aria-label="${t('減少隊數')}">－</button><span id="cnt" style="min-width:118px;text-align:center"></span><button data-n="1" aria-label="${t('增加隊數')}">＋</button></div></div>
 <div id="lobby"><div id="crowd"></div></div><div class="foot"><button class="btn s" id="qe">${t('自訂題目')}</button><button class="btn g" data-h="split"></button></div>`;
+  // 加入資訊的底框跟著內容調整寬度（正式網址比較長）；真的太長才把那一行縮小，不能碰到 QR Code
+  const box = () => { const l = $('#jl'); if (!l) return; l.style.transform = ''; l.style.transformOrigin = '0 50%'; const w = l.offsetWidth, MAX = 1180; if (w > MAX) l.style.transform = `scale(${MAX / w})`; view.style.setProperty('--pw', Math.max(820, ...[...view.querySelectorAll('.jp')].map((e) => Math.min(MAX, e.offsetWidth))) + 74 + 'px'); };
+  box(); document.fonts.ready.then(box);
   const q = qrcode(0, 'M'); q.addData(url()); q.make(); $('#qr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 });
   const seen = new Map();
   view.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => H('cfg', { mode: b.dataset.mode }); });

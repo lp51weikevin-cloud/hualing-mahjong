@@ -94,7 +94,7 @@ body{background:#1f2b4e}
 #floor,#ground,#goal,#den{background:none;border:0}.lane{border:0}
 #stage:not([data-ph=lobby]):not([data-ph=play]) #room:after{content:"";position:absolute;inset:0;background:linear-gradient(#1f2b4ecc,#1f2b4e66 45%,#1f2b4e99)}
 .t{color:#fff8e2}.sub,.sub .en{color:#fff;-webkit-text-stroke:9px #2c3a63;paint-order:stroke fill}.pill{box-shadow:0 6px 0 #1b254799}
-[data-ph=lobby] #view:before{content:"";position:absolute;left:66px;top:214px;width:880px;height:272px;background:#26345ceb;border:5px solid #b9783f;border-radius:34px;box-shadow:0 8px 0 #1b254799}[data-ph=lobby][data-lang=en] #view:before{width:1080px}
+[data-ph=lobby] #view:before{content:"";position:absolute;left:66px;top:214px;width:880px;height:272px;background:#26345ceb;border:5px solid #b9783f;border-radius:34px;box-shadow:0 8px 0 #1b254799}
 #qr{box-shadow:0 0 0 12px #b9783f,0 0 0 17px #7d4a22,0 16px 26px #0007}.pp b{background:#26345ce6}.btn.s{background:#26345ce6;border-color:#d99a5b}
 #hint{-webkit-text-stroke:10px #26345c;paint-order:stroke fill}
 .side.a,.side.b{background:none}.side h2,.side p{-webkit-text-stroke:12px #7a3f0c;paint-order:stroke fill;color:#fff}.side.b h2,.side.b p{-webkit-text-stroke-color:#26345c}.vs{display:none}.side.lose:after{content:"";position:absolute;inset:0;background:#1f2b4e66;z-index:-1}
@@ -114,3 +114,4 @@ body{background:#1f2b4e}
 .brk{position:absolute;left:90px;right:90px;top:236px;display:flex;gap:50px}.tl{flex:1;display:flex;flex-direction:column;gap:12px;background:#26345ceb;border:5px solid #b9783f;border-radius:34px;padding:24px 28px;height:640px;justify-content:center}.tl>div{display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:center;font-size:30px;font-weight:800}.tl .name{font-size:28px;text-align:center}.tl span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.late{width:480px;background:#fff6df;color:#2f3557;border:5px solid #b9783f;border-radius:34px;padding:30px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:16px;font-size:32px}.late .q{width:340px;margin:0 auto}.late i{font-style:normal;font-weight:900;font-size:60px;letter-spacing:.16em;color:#b8560c}
 .pod .s{font-size:36px;white-space:nowrap}
 [data-ph=break] #bar{bottom:auto;top:16px;width:350px;flex-wrap:wrap;justify-content:flex-end}
+[data-ph=lobby] #view:before{width:var(--pw,880px)}.jp{white-space:nowrap}
