@@ -1,20 +1,20 @@
 'use strict';
-/* 打年獸：一隊一台砲車，裝填、瞄準、點火、舉盾分工，每 45 秒換工作。 */
-const TIME = 180, PT = 45, HP = 570, TURN = 45, FULL = 10;
+/* 打年獸：一隊一台砲車，裝填、瞄準、點火、舉盾分工，整場只在中間換一次工作。 */
+const TIME = 180, PT = 45, HP = 570, FULL = 10;
 const ROLES = ['load', 'aim', 'fire', 'shield', 'load'];
 // 弱點在年獸身上的左右位置（以年獸中心為 0）
 const WEAK = [{ n: '胸口', x: 0, k: 'chest' }, { n: '左邊爪子', x: -0.22, k: 'paw' }, { n: '尾巴', x: 0.36, k: 'tail' }];
 const rnd = (a, b) => a + Math.random() * (b - a);
 class Nian {
   constructor(room, prac) {
-    // 試玩：每 9 秒換工作，5 輪讓每個人都碰過每一種；年獸不扣血
-    this.prac = prac; this.TURN = prac ? 9 : TURN; this.room = room; this.name = 'nian'; this.left = prac ? PT : TIME; this.t = 0; this.turn = 0; this.ev = [];
+    // 試玩和正式一樣，只在一半的時候換一次，而且兩次的工作跟正式比賽相同；年獸不扣血
+    this.prac = prac; this.TURN = (prac ? PT : TIME) / 2; this.room = room; this.name = 'nian'; this.left = prac ? PT : TIME; this.t = 0; this.turn = 0; this.ev = [];
     const teams = room.liveTeams(); this.max = this.hp = teams.length * HP; this.bx = 0;
     this.s = {}; for (const t of teams) this.s[t] = { ammo: 0, aim: 0, hold: false, en: 3, stun: 0, resc: 0, dmg: 0, shots: 0, bt: rnd(0, 1), bl: 0, flash: 0 };
-    this.stat = new Map(); this.weak = 0; this.weakLeft = 8; this.atkIn = prac ? 4 : 9; this.atk = null; this.over = 0; this.shieldBy = new Map(); this.assign();
+    this.stat = new Map(); this.weak = 0; this.weakLeft = 8; this.atkIn = prac ? 6 : 9; this.atk = null; this.over = 0; this.shieldBy = new Map(); this.assign();
   }
   phase() { if (this.prac) return 2; const r = this.hp / this.max; return r > 0.8 ? 1 : r > 0.35 ? 2 : 3; }
-  roleOf(p) { const m = this.room.members(p.team), i = m.findIndex((q) => q.id === p.id); return i < 0 ? 'load' : ROLES[((i + this.turn) % m.length) % 5]; }
+  roleOf(p, turn = this.turn) { const m = this.room.members(p.team), i = m.findIndex((q) => q.id === p.id); return i < 0 ? 'load' : ROLES[((i + turn * 2) % m.length) % 5]; }
   assign() { for (const t of this.room.liveTeams()) this.s[t].hold = false; this.room.push('role'); }
   bump(p, k) { const s = this.stat.get(p.id) || { load: 0, resc: 0, block: 0 }; s[k]++; this.stat.set(p.id, s); }
   input(p, m) {
@@ -41,7 +41,7 @@ class Nian {
     if (this.over) { this.over -= dt; return this.over <= 0; }
     this.left -= dt; const ph = this.phase();
     this.bx = Math.sin(this.t * (0.35 + ph * 0.12)) * (ph === 1 ? 0.12 : 0.2);
-    const turn = Math.floor(this.t / this.TURN); if (turn !== this.turn) { this.turn = turn; this.assign(); }
+    if (!this.turn && this.t >= this.TURN && !this.atk) { this.turn = 1; this.atkIn = Math.max(this.atkIn, 5); this.assign(); } // 噴火中不換；換完留 5 秒看清楚新工作
     this.weakLeft -= dt; if (this.weakLeft <= 0) { this.weak = (this.weak + 1) % WEAK.length; this.weakLeft = 8; }
     if (this.atk) {
       this.atk.left -= dt;
@@ -85,7 +85,7 @@ class Nian {
   }
   phone(p) {
     const s = this.s[p.team], a = this.atk && this.atk.teams.includes(p.team) ? Math.round(this.atk.left * 10) / 10 : 0;
-    return { left: Math.round(this.left * 10) / 10, role: this.roleOf(p), swap: Math.max(0, Math.ceil(this.TURN - (this.t % this.TURN))), ammo: s.ammo, aim: Math.round(s.aim * 100) / 100, bx: Math.round(this.bx * 100) / 100, wx: Math.round(this.weakX() * 100) / 100, weakN: WEAK[this.weak].n, ph: this.phase(), hold: s.hold ? 1 : 0, en: Math.round(s.en / 3 * 100), stun: s.stun > 0 ? 1 : 0, resc: s.resc, atk: a, dmg: s.dmg, last: s.last || null, over: this.over ? (this.win ? 1 : 2) : 0, hp: Math.ceil(this.hp / this.max * 100) };
+    return { left: Math.round(this.left * 10) / 10, role: this.roleOf(p), swap: this.turn ? 0 : Math.max(1, Math.ceil(this.TURN - this.t)), next: this.turn ? null : this.roleOf(p, 1), turn: this.turn, rl: this.room.members(p.team).map((q) => this.roleOf(q)), ammo: s.ammo, aim: Math.round(s.aim * 100) / 100, bx: Math.round(this.bx * 100) / 100, wx: Math.round(this.weakX() * 100) / 100, weakN: WEAK[this.weak].n, ph: this.phase(), hold: s.hold ? 1 : 0, en: Math.round(s.en / 3 * 100), stun: s.stun > 0 ? 1 : 0, resc: s.resc, atk: a, dmg: s.dmg, last: s.last || null, over: this.over ? (this.win ? 1 : 2) : 0, hp: Math.ceil(this.hp / this.max * 100) };
   }
   awards() {
     const best = (k) => { let b = null; for (const [id, s] of this.stat) { const p = this.room.players.get(id); if (p && !p.bot && s[k] > 0 && (!b || s[k] > b.v)) b = { name: p.name, animal: p.animal, team: p.team, v: s[k] }; } return b; };

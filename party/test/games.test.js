@@ -26,7 +26,7 @@ const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 }
 { // 年獸：工作輪替、舉盾、救援
   const { hub, r, cs } = setup(5, 'nian'), G = r.game; const t = cs[0].player.team, roles = () => r.members(t).map((p) => G.roleOf(p)).sort().join(); assert.strictEqual(roles(), 'aim,fire,load,load,shield');
-  const me = cs[0].player, seen = new Set(); while (r.phase === 'play') { seen.add(G.roleOf(me)); assert.strictEqual(roles(), 'aim,fire,load,load,shield'); if (G.s[t].stun > 0) G.input(me, { a: 'resc' }); hub.tick(0.05); } assert(seen.size >= 2);
+  const me = cs[0].player, seen = new Set(); { const ph = G.phone(me); assert.strictEqual(ph.next, G.roleOf(me, 1)); assert.notStrictEqual(ph.next, ph.role); assert.strictEqual(ph.rl.length, 5); for (const p of r.members(t)) assert.notStrictEqual(G.roleOf(p, 0), G.roleOf(p, 1)); } while (r.phase === 'play') { seen.add(G.roleOf(me)); assert.strictEqual(roles(), 'aim,fire,load,load,shield'); if (G.s[t].stun > 0) G.input(me, { a: 'resc' }); hub.tick(0.05); } assert.strictEqual(seen.size, 2, '整場只換一次');
 }
 console.log('games ok');
 { // 連著線卻沒在玩：電腦代班；一碰手機就換回本人

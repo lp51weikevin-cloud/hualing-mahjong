@@ -68,7 +68,7 @@ class Few {
     return { st: this.st, n: this.n + 1, total: this.total, q: this.qs[this.n], left: Math.max(0, this.left), voted, res: this.res, score: this.score };
   }
   phone(p) {
-    const c = this.tally(p.team), o = { st: this.st, n: this.n + 1, total: this.total, q: this.qs[this.n], left: Math.max(0, this.left), c, my: this.votes.has(p.id) ? this.votes.get(p.id) : null, size: this.room.members(p.team).length };
+    const c = this.tally(p.team), o = { st: this.st, n: this.n + 1, total: this.total, q: this.qs[this.n], left: Math.max(0, this.left), c, my: this.votes.has(p.id) ? this.votes.get(p.id) : null, size: this.room.members(p.team).length, vs: this.room.members(p.team).map((q) => (this.votes.has(q.id) ? this.votes.get(q.id) : null)) };
     if (this.res) { o.gain = this.res.gain[p.team]; o.ans = this.res.ans[p.team]; o.win = this.res.win; o.uni = !!this.res.uni[p.team]; o.sides = this.res.side.map((s) => s.length); o.score = this.score[p.team]; }
     return o;
   }

@@ -24,5 +24,5 @@ function phone(i) {
     while (S.ph === 'play') await wait(100); const s = (performance.now() - s0) / 1000, R = S.result;
     console.log(`${g}：${s.toFixed(0)} 秒，來回延遲 中位 ${pct(st.rtt, 0.5)} ms／95% ${pct(st.rtt, 0.95)} ms／最久 ${pct(st.rtt, 1)} ms，大螢幕更新間隔 中位 ${pct(st.gap, 0.5)}／99% ${pct(st.gap, 0.99)} ms，總流量 ${(st.bytes * 8 / s / 1e6).toFixed(2)} Mbps${g === 'nian' ? '，' + (R.win ? '打贏' : '沒打贏') : ''}，前三名 ${R.rows.slice(0, 3).map((x) => x.label).join('、')}`);
   }
-  H('final'); await wait(500); const on = S.players.filter((p) => !p.bot).length; console.log(`結束時真人 ${on} 人，非預期斷線 ${st.close}`); process.exit(on === N && st.close === 0 ? 0 : 1);
+  H('rest'); await wait(500); const on = S.players.filter((p) => !p.bot).length; console.log(`結束時真人 ${on} 人，非預期斷線 ${st.close}`); process.exit(on === N && st.close === 0 ? 0 : 1);
 })().catch((e) => { console.log('FAIL', e.message); process.exit(1); });

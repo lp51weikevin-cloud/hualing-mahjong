@@ -4,22 +4,21 @@ const { TEAMS, ANIMALS, BOT_NAMES } = require('./teams.js');
 const BANK = require('./questions.js');
 const GAMES = { few: require('./games/few.js'), dragon: require('./games/dragon.js'), nian: require('./games/nian.js') };
 const ORDER = ['few', 'dragon', 'nian'];
-const POINTS = [10, 8, 7, 6, 5, 4, 3, 2, 1, 1];
+
 const MAX_HUMANS = 80, SEATS = 5, OFFLINE_AUTO = 4, AFK = 14; // AFK：連著線但沒在玩，電腦暫時代班，一碰手機就換回本人
 // 每一步動畫說明的秒數；播完自動進入試玩
 const TUT = { few: [7, 7, 7.5, 6], dragon: [6.5, 7, 7.5, 6], nian: [6.5, 7, 6, 7.5, 6.5] };
-const SEAT = 180, TALK = 90, AWARD = 120; // 估計秒數：分隊後找隊友坐好、每關主持人講話＋看成績、最後頒獎
 const LIVE = ['intro', 'official', 'count', 'play']; // 可以暫停、重來、停止的階段
 const RESUME = 3; // 按繼續後倒數幾秒才真的開始
 // 遙控器能做的事（踢人、改題目只能在大螢幕）
-const REMOTE = ['cfg', 'split', 'lobby', 'game', 'go', 'try', 'tut', 'step', 'pause', 'redo', 'stop', 'skip', 'final', 'mus'];
+const REMOTE = ['cfg', 'split', 'lobby', 'game', 'go', 'try', 'tut', 'step', 'pause', 'redo', 'stop', 'skip', 'rest', 'resume', 'mus'];
 const id = (n = 9) => crypto.randomBytes(n).toString('base64url');
 const cleanName = (s) => Array.from(String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim()).slice(0, 8).join('');
 
 class Room {
   constructor(code) {
-    this.code = code; this.hostToken = id(18); this.players = new Map(); this.roster = {}; this.screens = new Set(); this.remotes = new Set(); this.remoteToken = id(18); this.pairKey = null; this.acR = 0; this.began = 0;
-    this.phase = 'lobby'; this.mode = 'auto'; this.count = 0; this.game = null; this.gameName = null; this.prac = false; this.step = 0; this.played = []; this.total = {}; this.result = null;
+    this.code = code; this.hostToken = id(18); this.players = new Map(); this.roster = {}; this.screens = new Set(); this.remotes = new Set(); this.remoteToken = id(18); this.pairKey = null; this.acR = 0;
+    this.phase = 'lobby'; this.mode = 'auto'; this.count = 0; this.game = null; this.gameName = null; this.prac = false; this.step = 0; this.played = []; this.result = null;
     this.mus = 2; this.paused = false; this.rs = 0; this.custom = []; this.useBank = true; this.dirty = new Set(); this.all = null; this.full = true; this.acc = { s: 0, p: 0 }; this.idle = 0; this.created = Date.now();
   }
   get questions() { const q = [...this.custom, ...(this.useBank ? BANK : [])]; return q.length >= 1 ? q : BANK; }
@@ -62,7 +61,7 @@ class Room {
     for (const p of sh) if (this.mode !== 'pick' || p.want === null) { p.team = small(); this.roster[p.team].push(p.id); }
     const names = BOT_NAMES.slice().sort(() => Math.random() - 0.5); let k = 0;
     for (const t of ids) while (this.roster[t].length < SEATS) { const b = { id: id(6), token: null, name: this.unique(names[k % names.length]), animal: ANIMALS[(k * 3 + t) % 10], team: t, want: null, bot: true, auto: true, off: 0, conn: null }; k++; this.players.set(b.id, b); this.roster[t].push(b.id); }
-    this.total = {}; for (const t of ids) this.total[t] = 0; this.played = []; this.phase = 'teams'; this.result = null; this.push('teams');
+    this.played = []; this.phase = 'teams'; this.result = null; this.push('teams');
   }
   // ---- 主持人手機遙控 ----
   newKey() { this.pairKey = { k: id(9), exp: Date.now() + 120000 }; return this.pairKey.k; } // 只能用一次，兩分鐘內有效
@@ -85,10 +84,7 @@ class Room {
     if (ph === 'ready') return 7.2 + re; if (ph === 'official') return cd + 3.6 + re; if (ph === 'count') return cd + (this.prac ? pr + 7.2 : 0) + re;
     const x = this.game; return !x ? 0 : (x.over ? 0 : x.remain ? x.remain() : Math.max(0, x.left)) + (this.prac ? 7.2 + re : 0);
   }
-  timing() {
-    const now = this.gameLeft(), todo = Object.keys(GAMES).filter((g) => !this.played.includes(g) && !(now !== null && g === this.gameName));
-    return { el: this.began ? Math.round((Date.now() - this.began) / 1000) : null, gl: now === null ? null : Math.round(now), rest: this.phase === 'final' ? 0 : Math.round((this.phase === 'lobby' ? SEAT : this.phase === 'teams' && !this.played.length ? Math.max(0, SEAT - (Date.now() - this.began) / 1000) : 0) + (now === null ? 0 : now + TALK) + todo.reduce((a, g) => a + this.gameSecs(g) + TALK, 0) + AWARD), est: Object.fromEntries(Object.keys(GAMES).map((g) => [g, Math.round(this.gameSecs(g) / 60)])) };
-  }
+  timing() { const l = this.gameLeft(); return { gl: l === null ? null : Math.round(l), est: Object.fromEntries(Object.keys(GAMES).map((g) => [g, Math.round(this.gameSecs(g) / 60)])) }; }
   sendRemotes() { if (!this.remotes.size) return; const s = JSON.stringify(this.remoteState()); for (const c of this.remotes) c.raw(s); this.acR = 0; }
   // ---- 主持人 ----
   host(m) {
@@ -100,9 +96,9 @@ class Room {
     } else if (a === 'qs' && Array.isArray(m.qs)) {
       this.custom = m.qs.slice(0, 60).filter((q) => Array.isArray(q) && (q.length === 3 || q.length === 6)).map((q) => q.map((x, i) => Array.from(String(x).trim()).slice(0, i > 3 || /^[\x00-\x7f]*$/.test(String(x)) ? (i % 3 ? 22 : 70) : i === 3 ? 70 : i ? 10 : 30).join(''))).filter((q) => q.every(Boolean)); this.useBank = m.bank !== false; this.full = true;
     } else if (a === 'mus' && Number.isInteger(m.v) && m.v >= 0 && m.v <= 3) { this.mus = m.v; this.full = true; // 配樂音量：0 關、1 小、2 中、3 大
-    } else if (a === 'split' && (this.phase === 'lobby' || this.phase === 'teams')) { if (this.phase === 'lobby') this.began = Date.now(); this.split(); }
-    else if (a === 'lobby') { for (const p of [...this.players.values()]) if (p.bot) this.players.delete(p.id); else p.team = null; this.roster = {}; this.clear(); this.phase = 'lobby'; this.began = 0; this.push('lobby'); }
-    else if (a === 'game' && GAMES[m.g] && ['teams', 'result', 'intro', 'ready', 'final'].includes(this.phase)) { this.gameName = m.g; this.game = null; this.prac = false; this.startTut(0); }
+    } else if (a === 'split' && (this.phase === 'lobby' || this.phase === 'teams')) this.split();
+    else if (a === 'lobby') { for (const p of [...this.players.values()]) if (p.bot) this.players.delete(p.id); else p.team = null; this.roster = {}; this.clear(); this.phase = 'lobby'; this.push('lobby'); }
+    else if (a === 'game' && GAMES[m.g] && ['teams', 'result', 'intro', 'ready', 'break'].includes(this.phase)) { this.gameName = m.g; this.game = null; this.prac = false; this.startTut(0); }
     else if (a === 'step' && this.phase === 'intro' && Number.isInteger(m.d)) this.startTut(Math.max(0, Math.min(TUT[this.gameName].length - 1, this.step + (m.d > 0 ? 1 : m.d < 0 ? -1 : 0))));
     else if (a === 'tut' && this.phase === 'ready') this.startTut(0);
     else if (a === 'try' && ['intro', 'ready'].includes(this.phase)) this.startCount(true);
@@ -111,7 +107,8 @@ class Room {
     else if (a === 'redo' && (LIVE.includes(this.phase) || this.phase === 'ready' || this.phase === 'result')) this.redo();
     else if (a === 'stop' && (LIVE.includes(this.phase) || this.phase === 'ready')) { this.clear(); this.prac = false; this.phase = 'teams'; this.push('teams'); }
     else if (a === 'skip' && this.phase === 'play' && this.game) { this.paused = false; this.rs = 0; this.game.skip(); this.push('pause'); }
-    else if (a === 'final' && ['result', 'teams'].includes(this.phase)) { this.phase = 'final'; this.push('final'); }
+    else if (a === 'rest' && ['result', 'teams'].includes(this.phase)) { this.phase = 'break'; this.push('teams'); } // 節目中間休息：隊伍留著，晚到的人可以加入
+    else if (a === 'resume' && ['result', 'break'].includes(this.phase)) { this.phase = 'teams'; this.push('teams'); }
     else if (a === 'kick') { const p = this.players.get(m.id); if (p && !p.bot && this.phase === 'lobby') this.remove(p); }
   }
   clear() { this.game = null; this.paused = false; this.rs = 0; }
@@ -122,10 +119,10 @@ class Room {
     else { this.paused = false; if (this.phase === 'intro') return this.startTut(this.step); }
     this.push('pause');
   }
-  /* 重新開始這關：說明從頭播、試玩重來、正式比賽重新宣告；已經結算的會先收回這關的分數 */
+  /* 重新開始這關：說明從頭播、試玩重來、正式比賽重新宣告；已經頒獎的，成績作廢重比 */
   redo() {
     const ph = this.phase;
-    if (ph === 'result') { for (const x of this.result.rows) this.total[x.t] -= x.pt; const i = this.played.lastIndexOf(this.result.game); if (i >= 0) this.played.splice(i, 1); this.gameName = this.result.game; this.result = null; this.prac = false; }
+    if (ph === 'result') { const i = this.played.lastIndexOf(this.result.game); if (i >= 0) this.played.splice(i, 1); this.gameName = this.result.game; this.result = null; this.prac = false; }
     this.clear();
     if (ph === 'intro') this.startTut(0); else if (this.prac) this.startCount(true); else { this.phase = 'official'; this.cd = 3.6; this.push('official'); }
   }
@@ -133,9 +130,9 @@ class Room {
   startCount(prac) { this.prac = prac; this.phase = 'count'; this.cd = 3.6; this.push('count'); }
   finish() {
     if (this.prac) { this.game = null; this.phase = 'ready'; this.paused = false; this.push('ready'); return; } // 試玩不計分
-    const g = this.game, ts = this.liveTeams().sort((a, b) => g.value(b) - g.value(a)), mul = g.name === 'nian' ? 2 : 1, rows = [];
-    ts.forEach((t, i) => { const r = i && g.value(t) === g.value(ts[i - 1]) ? rows[i - 1].rank : i + 1; const pt = g.value(t) > 0 ? POINTS[r - 1] * mul : 0; this.total[t] = (this.total[t] || 0) + pt; rows.push({ t, rank: r, pt, label: g.label(t), total: this.total[t] }); });
-    this.result = { game: g.name, rows, win: g.win, awards: g.awards ? g.awards() : [], mul }; this.played.push(g.name); this.phase = 'result'; this.game = null; this.paused = false; this.push('result');
+    const g = this.game, ts = this.liveTeams().sort((a, b) => g.value(b) - g.value(a)), rows = []; // 每個遊戲各自排名，不累計
+    ts.forEach((t, i) => { const r = i && g.value(t) === g.value(ts[i - 1]) ? rows[i - 1].rank : i + 1; rows.push({ t, rank: r, label: g.label(t) }); });
+    this.result = { game: g.name, rows, win: g.win, awards: g.awards ? g.awards() : [] }; this.played.push(g.name); this.phase = 'result'; this.game = null; this.paused = false; this.push('result');
   }
   input(p, m) {
     if (this.phase === 'lobby') {
@@ -154,13 +151,12 @@ class Room {
     if (withMe) o.me = { id: p.id, name: p.name, animal: p.animal, team: p.team, code: this.code, mates: p.team === null ? [] : this.members(p.team).map((q) => ({ id: q.id, name: q.name, animal: q.animal, bot: q.bot ? 1 : 0 })) };
     if (this.phase === 'lobby') { o.mode = this.mode; o.want = p.want; if (this.mode === 'pick') { o.cnt = TEAMS.map((t) => this.humans().filter((q) => q.want === t.i).length); } }
     if (this.phase === 'play' && this.game && p.team !== null) o.g = this.game.phone(p);
-    if ((this.phase === 'result' || this.phase === 'final') && p.team !== null) { const r = this.result && this.result.rows.find((x) => x.t === p.team); const rk = this.ranking(); o.r = { row: r || null, total: this.total[p.team] || 0, rank: rk.find((x) => x.t === p.team).rank, of: rk.length, win: this.result ? this.result.win : undefined }; }
+    if (this.phase === 'result' && p.team !== null) o.r = { row: this.result.rows.find((x) => x.t === p.team) || null, of: this.result.rows.length, win: this.result.win };
     p.conn.send(o);
   }
-  ranking() { const ts = this.liveTeams().sort((a, b) => this.total[b] - this.total[a]), out = []; ts.forEach((t, i) => out.push({ t, total: this.total[t], rank: i && this.total[t] === this.total[ts[i - 1]] ? out[i - 1].rank : i + 1 })); return out; }
   screenFull(ev) {
     return { t: 'full', ev, ...this.common(), mus: this.mus, rem: this.remotes.size, code: this.code, mode: this.mode, count: this.count, auto: this.autoCount(), played: this.played, nq: this.custom.length, bank: this.useBank ? 1 : 0,
-      players: [...this.players.values()].map((p) => ({ id: p.id, name: p.name, animal: p.animal, team: this.phase === 'lobby' ? p.want : p.team, bot: p.bot ? 1 : 0, on: p.conn || p.bot ? 1 : 0 })), roster: this.roster, total: this.total, result: this.phase === 'result' ? this.result : null, rank: this.liveTeams().length ? this.ranking() : [], g: this.phase === 'play' && this.game ? this.game.screen() : null };
+      players: [...this.players.values()].map((p) => ({ id: p.id, name: p.name, animal: p.animal, team: this.phase === 'lobby' ? p.want : p.team, bot: p.bot ? 1 : 0, on: p.conn || p.bot ? 1 : 0 })), roster: this.roster, result: this.phase === 'result' ? this.result : null, g: this.phase === 'play' && this.game ? this.game.screen() : null };
   }
   sendScreens(o) { if (!this.screens.size) return; const s = JSON.stringify(o); for (const c of this.screens) c.raw(s); }
   tick(dt) {

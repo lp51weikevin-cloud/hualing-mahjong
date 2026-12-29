@@ -86,7 +86,7 @@ body{background:#1f2b4e}
 #bRem.on{background:#1f7a3ae0!important;border-color:#8fe08a!important}.foot.tut{right:560px}
 
 /* 右下角工具列不要壓到主要按鈕：分隊、成績、頒獎移到右上角；英文字比較長，另外讓位 */
-[data-ph=teams] #bar,[data-ph=result] #bar,[data-ph=final] #bar{bottom:auto;top:16px;width:350px;flex-wrap:wrap;justify-content:flex-end}
+[data-ph=teams] #bar,[data-ph=result] #bar,[data-ph=result] #bar{bottom:auto;top:16px;width:350px;flex-wrap:wrap;justify-content:flex-end}
 [data-ph=lobby][data-lang=en] .foot{right:700px}
 .foot.tut{right:640px}[data-lang=en] .foot.tut{right:760px;gap:12px}[data-lang=en] .foot.tut .btn{font-size:26px;padding:14px 20px}
 /* ---- 手作小鎮 ---- */
@@ -102,7 +102,7 @@ body{background:#1f2b4e}
 #hp div:first-child{-webkit-text-stroke:8px #2c3a63;paint-order:stroke fill;text-shadow:none}
 .shell,.shell:nth-child(2n){width:44px;height:44px;margin:-22px 0 0 -22px;border:0;border-radius:50%;background:repeating-radial-gradient(circle at 20% 15%,#ff8f8a 0 3px,#d8534e 4px 6px);box-shadow:0 4px 8px #0006}.shell:nth-child(2n){background:repeating-radial-gradient(circle at 80% 20%,#ffe08a 0 3px,#dba62c 4px 6px)}
 #bLang{background:#1f2b4ed0!important}.foot.tut{right:690px;gap:16px;padding-left:40px}.foot.tut .btn{font-size:28px;padding:12px 22px}.chip .name small{margin-left:.5em}
-#stage:not([data-ph=lobby]):not([data-ph=play]) #room:after{background:linear-gradient(#1f2b4eaa,#1f2b4e33 45%,#1f2b4e66)}#stage[data-ph=final] #room:after,#stage[data-ph=official] #room:after,#stage[data-ph=count] #room:after{background:linear-gradient(#1f2b4e88,#1f2b4e00 40%)}
+#stage:not([data-ph=lobby]):not([data-ph=play]) #room:after{background:linear-gradient(#1f2b4eaa,#1f2b4e33 45%,#1f2b4e66)}#stage[data-ph=result] #room:after,#stage[data-ph=official] #room:after,#stage[data-ph=count] #room:after{background:linear-gradient(#1f2b4e88,#1f2b4e00 40%)}
 [data-ph=play] .prac{left:34%}.boss[data-ph=play] .prac{left:50%}
 /* 娃娃下面的玩家名字 */
 .pod .z>div{position:relative;display:flex;flex-direction:column;align-items:center}.pod .z>div b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#26345ce6;border-radius:99px;padding:0 9px;font-size:22px;line-height:1.35;margin:-8px 0 14px;z-index:2}.pod .z .bot b,.mn.bot{opacity:.65}
@@ -110,3 +110,6 @@ body{background:#1f2b4e}
 [data-ph=lobby]:not([data-lang=en]) .foot{right:440px}
 .pod.many .z>div b{font-size:18px;padding:0 5px;max-width:none}
 [data-ph=lobby][data-lang=en] .foot{gap:16px;padding-left:24px}[data-ph=lobby][data-lang=en] .foot .btn.s{font-size:25px;padding:12px 18px}[data-ph=lobby][data-lang=en] .foot .btn.g{font-size:36px;padding:16px 28px}
+
+.brk{position:absolute;left:90px;right:90px;top:236px;display:flex;gap:50px}.tl{flex:1;display:flex;flex-direction:column;gap:12px;background:#26345ceb;border:5px solid #b9783f;border-radius:34px;padding:24px 28px;height:640px;justify-content:center}.tl>div{display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:center;font-size:30px;font-weight:800}.tl .name{font-size:28px;text-align:center}.tl span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.late{width:480px;background:#fff6df;color:#2f3557;border:5px solid #b9783f;border-radius:34px;padding:30px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:16px;font-size:32px}.late .q{width:340px;margin:0 auto}.late i{font-style:normal;font-weight:900;font-size:60px;letter-spacing:.16em;color:#b8560c}
+.pod .s{font-size:36px;white-space:nowrap}
