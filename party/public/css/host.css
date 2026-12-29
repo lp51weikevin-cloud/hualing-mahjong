@@ -14,3 +14,5 @@ main{gap:10px}main .big{flex-basis:72px}.lsw button,header b{white-space:nowrap}
 @media (max-height:620px){main button{min-height:56px;font-size:21px;padding:6px 10px}main .big{font-size:32px}.st .tm{font-size:46px}}
 .ql{font-size:17px;font-weight:800;color:#ffd9b0;text-align:center;margin:2px 0 -4px;flex:none}.qr button{min-height:54px;font-size:21px;padding:4px}
 .rw .num{text-align:center;line-height:1.1;font-size:21px}main .big{line-height:1.1}
+
+main{background:#1f2b4e;max-width:none;padding-left:max(16px,calc(50% - 244px));padding-right:max(16px,calc(50% - 244px))}

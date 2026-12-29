@@ -8,3 +8,6 @@ img{-webkit-user-drag:none;pointer-events:none}
 .kai{font-family:PartySerif,"Noto Serif TC","Songti TC",serif;font-weight:900}
 [hidden]{display:none!important}
 p{text-wrap:balance}
+
+/* iPhone 的 Safari 有時不畫 body 的背景（變成白底），所以最底層和畫面本身都各自上深色 */
+html{background:#2c3c6c}

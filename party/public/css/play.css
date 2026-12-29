@@ -81,3 +81,4 @@ body{background:linear-gradient(#475a96,#2c3c6c 55%,#1f2b4e)}
 .op{font-size:27px}.op small{font-size:13px}.qq{flex-basis:29%}.op span{font-size:12px}.me{min-height:44px}.lsw button{padding:4px 12px;font-size:14px}.tcard p{font-size:15px;line-height:1.2}.tcard h1{font-size:36px}.tcard small{font-size:15px}.mt:not(.sm) img{height:34px}.mt:not(.sm) b{height:30px}}
 @media (max-height:600px){.calm,.alarm{height:40px;margin-top:3px;font-size:18px}.zone .tx{top:6px;font-size:18px}.sl{height:54px;bottom:8px}.sl b{width:44px;height:44px;margin-left:-22px;top:1px}.boss .hold .c{width:min(58vw,28vh);height:min(58vw,28vh)}.am i{height:20px}.boss .s{font-size:14px;line-height:1.2}}
 .pre .hold .c span{color:#fff}
+:where(#app){background:linear-gradient(#475a96,#2c3c6c 55%,#1f2b4e)}
